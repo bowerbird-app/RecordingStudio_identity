@@ -244,7 +244,7 @@ class IdentitiesApiTest < ActiveSupport::TestCase
         actor: @actor
       )
     end
-    assert_equal "An identity can have only one image", error.message
+    assert_equal "A press profile can have only one image", error.message
     assert_equal 1, RecordingStudioIdentity::Slots.children(identity, RecordingStudioIdentity::IMAGE_TYPE).count
 
     assert_raises(RecordingStudio::SlotTaken) do

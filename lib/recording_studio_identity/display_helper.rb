@@ -7,7 +7,7 @@ module RecordingStudioIdentity
       image = RecordingStudioIdentity.image(identity)
       variant = %i[xs sm md].include?(size.to_sym) ? :square_small : :square_med
       src = image && authorized_attachment_preview_path(image, variant)
-      alt = I18n.t("recording_studio.identity.image.alt", name: name, default: "#{name} image")
+      alt = Copy.t("image.alt", name: name)
 
       render FlatPack::Avatar::Component.new(src: src, alt: alt, name: name, size: size, shape: shape)
     end

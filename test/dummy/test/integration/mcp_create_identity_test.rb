@@ -37,7 +37,7 @@ class McpCreateIdentityTest < ActionDispatch::IntegrationTest
     )
 
     assert_equal true, second.dig("result", "isError"), second.to_json
-    assert_includes second.dig("result", "content", 0, "text").to_s, "already the identity here"
+    assert_includes second.dig("result", "content", 0, "text").to_s, "already the press profile here"
     assert_equal first_id, RecordingStudioIdentity.identities(@workspace).sole.id
   end
 

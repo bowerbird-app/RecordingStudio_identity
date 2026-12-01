@@ -3,10 +3,6 @@
 module RecordingStudioIdentity
   module Slots
     ALLOWANCES = %i[one many].freeze
-    MESSAGES = {
-      identity: "Only one identity is allowed here",
-      image: "An identity can have only one image"
-    }.freeze
 
     module_function
 

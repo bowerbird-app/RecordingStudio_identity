@@ -29,3 +29,13 @@
 
 en:
   hello: "Hello world"
+  recording_studio:
+    identity:
+      unconfigured:
+        description: "Add at least one category before creating a %{term}."
+      integrity:
+        explanation: "This %{type} holds one %{term}. Adding a %{term} stays off until the extra %{plural} are moved or purged."
+      flashes:
+        cant_add: "A %{term} can't be added here."
+      messages:
+        image_taken: "A %{term} can have only one image"

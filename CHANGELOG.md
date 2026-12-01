@@ -6,6 +6,18 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
+## [0.14.0] - 2026-12-01
+
+### Changed
+
+- Interface copy is read from `recording_studio.identity` in `config/locales/en.yml` when it is shown. Category names, field labels, validation messages, flashes, and API errors follow the request locale. A host adds other languages in its own locale files.
+
+### Upgrade notes
+
+Pin `v0.14.0`. There is no migration. API error text now follows the request locale. Sentences no longer receive `%{article}` or `%{Article}`. The article is part of the locale string (`An %{term}`). A host that renames the term should override those sentences. `Terminology#article` is gone. Drop host copies of `actions.add_identity`, `actions.delete`, and `titles.edit_with_name`.
+
+Compare [v0.13.0...v0.14.0](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.13.0...v0.14.0).
+
 ## [0.13.0] - 2026-12-01
 
 ### Changed

@@ -15,3 +15,7 @@ require "active_record"
 require "active_support/time"
 Time.zone ||= "UTC"
 require "recording_studio_identity"
+
+locale = File.expand_path("../config/locales/en.yml", __dir__)
+I18n.load_path << locale unless I18n.load_path.include?(locale)
+I18n.reload!

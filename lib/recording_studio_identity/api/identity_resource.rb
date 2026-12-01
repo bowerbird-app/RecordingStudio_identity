@@ -22,11 +22,11 @@ module RecordingStudioIdentity
       def parent_recording(context)
         parent_id = context.parent_id.presence || payload(context)[:parent_id] || payload(context)["parent_id"]
         if parent_id.blank?
-          raise ::RecordingStudioApi::InvalidActionInputError, "parent_id is required for #{Api::TYPE}"
+          raise ::RecordingStudioApi::InvalidActionInputError, Copy.t("api.parent_required", type: Api::TYPE)
         end
 
         parent = context.scoped_recordings.find_by(id: parent_id)
-        raise ::RecordingStudioApi::NotFoundError, "Parent resource was not found in this API scope" if parent.nil?
+        raise ::RecordingStudioApi::NotFoundError, Copy.t("api.parent_missing") if parent.nil?
 
         parent
       end
@@ -35,7 +35,7 @@ module RecordingStudioIdentity
         Errors.wrap do
           identity = RecordingStudioIdentity.find(context.id)
           visible = context.scoped_recordings.find_by(id: identity.id)
-          raise RecordingStudioIdentity::NotFound, "No identity #{context.id.inspect}" if visible.nil?
+          raise RecordingStudioIdentity::NotFound.new(copy_key: "api.missing", id: context.id.inspect) if visible.nil?
 
           identity
         end

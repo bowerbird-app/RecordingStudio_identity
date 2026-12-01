@@ -434,6 +434,7 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
       identity: { name: "Sarah Jones", website_url: "javascript:alert(1)" }
     }
     assert_response :unprocessable_content
+    assert_includes response.body, "Website must be an HTTP or HTTPS URL"
 
     patch recording_studio_identity.image_identity_path(identity), params: { image: { signed_blob_id: "" } }
     assert_redirected_to recording_studio_identity.edit_identity_path(identity)
@@ -456,6 +457,10 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, occupant.recordable.name
     assert_includes response.body, "Extra"
+    assert_includes response.body, [
+      "This workspace holds one press profile.",
+      "Adding a press profile stays off until the extra press profiles are moved or purged."
+    ].join(" ")
   end
 
   test "display helpers name a recording from its title or id" do

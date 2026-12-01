@@ -17,9 +17,7 @@
         <%= render FlatPack::Alert::Component.new(
           style: :danger,
           title: identity_t("form.save_failed_title"),
-          description: record.errors.full_messages.map { |message|
-            RecordingStudioIdentity::Copy.user_message(message)
-          }.to_sentence
+          description: record.errors.full_messages.to_sentence
         ) %>
       <% end %>
 

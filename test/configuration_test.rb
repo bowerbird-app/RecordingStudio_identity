@@ -15,6 +15,8 @@ class ConfigurationTest < Minitest::Test
     assert_equal "About", @configuration.category("person").field_label(:description)
     assert_equal "Website", @configuration.category("company").field_label(:website_url)
     assert_equal "Image", @configuration.category("brand").field_label(:image)
+    assert_equal "Person", @configuration.category("person").label
+    assert_equal "Creators, influencers and individuals", @configuration.category("person").description
     assert_equal "What would you like to represent?", @configuration.creation.title
     assert_equal "Choose the type of identity you'd like to create.", @configuration.creation.description
     assert_equal "Continue", @configuration.creation.continue_label
@@ -69,7 +71,6 @@ class ConfigurationTest < Minitest::Test
     assert_equal "Press profiles", words.plural_label
     assert_equal "press profile", words.term
     assert_equal "press profiles", words.plural
-    assert_equal "a", words.article
     assert_equal "Choose the type of press profile you'd like to create.", @configuration.creation.description
     assert_equal "Press profile", @configuration.to_h.fetch(:label)
     assert_equal "Press profiles", @configuration.to_h.fetch(:plural_label)
@@ -82,7 +83,6 @@ class ConfigurationTest < Minitest::Test
 
     assert_equal "Identity", @configuration.label
     assert_equal "Identities", @configuration.plural_label
-    assert_equal "an", @configuration.terminology.article
   end
 
   def test_merge_sets_labels
@@ -139,6 +139,20 @@ class ConfigurationTest < Minitest::Test
 
     assert_equal 2, result.fetch(:hooks_registered).fetch(:before_initialize)
     assert_equal %w[person company brand organisation], result.fetch(:types)
+  end
+
+  def test_type_label_follows_terminology
+    type_name = RecordingStudioIdentity::IDENTITY_TYPE
+
+    assert_equal "Identity", RecordingStudio.recordable_type_label(type_name)
+
+    configuration = RecordingStudioIdentity.configuration
+    previous = configuration.instance_variable_get(:@label)
+    configuration.label = "Press profile"
+
+    assert_equal "Press profile", RecordingStudio.recordable_type_label(type_name)
+  ensure
+    configuration.label = previous if configuration
   end
 
   def test_configure_without_block_is_safe

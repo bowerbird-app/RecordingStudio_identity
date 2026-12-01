@@ -6,10 +6,6 @@ require_relative "../mcp_copy/current_copy"
 module RecordingStudioIdentity
   module Api
     module CurrentIdentity
-      NO_ROOT = "This client has no root."
-      NO_IDENTITY = "This root has no identity."
-      MANY_IDENTITIES =
-        "This root allows many identities. Pass an id to show_identity or update_identity."
       WRITABLE = %i[name kind description website_url].freeze
       PATH = "current_identity"
 
@@ -39,16 +35,16 @@ module RecordingStudioIdentity
 
       def load!(context)
         root = context.root_recording
-        raise ::RecordingStudioApi::NotFoundError, NO_ROOT if root.nil?
+        raise ::RecordingStudioApi::NotFoundError, Copy.t("api.no_root") if root.nil?
 
         found = RecordingStudioIdentity.identity(root)
-        raise ::RecordingStudioApi::InvalidActionInputError, NO_IDENTITY if found.nil?
+        raise ::RecordingStudioApi::InvalidActionInputError, Copy.t("api.no_identity") if found.nil?
 
         found
       rescue RecordingStudioIdentity::ManyIdentitiesAllowed
-        raise ::RecordingStudioApi::InvalidActionInputError, MANY_IDENTITIES
+        raise ::RecordingStudioApi::InvalidActionInputError, Copy.t("api.many_identities")
       rescue RecordingStudioIdentity::ParentNotAllowed => e
-        raise ::RecordingStudioApi::NotFoundError, e.message
+        raise ::RecordingStudioApi::NotFoundError, Copy.message_for(e)
       end
 
       def fields(context)

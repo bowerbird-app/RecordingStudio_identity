@@ -53,10 +53,10 @@ module RecordingStudioIdentity
       redirect_to_saved_identity(identity, notice: flash_was_added(identity))
     rescue ImageRejected => e
       if identity
-        redirect_to identity_path(identity), alert: user_message(e.message), status: :see_other
+        redirect_to identity_path(identity), alert: user_message(e), status: :see_other
       else
         redirect_to new_recording_identity_path(@parent, **return_to_params),
-                    alert: user_message(e.message), status: :see_other
+                    alert: user_message(e), status: :see_other
       end
     rescue Invalid => e
       @record = e.record
@@ -65,7 +65,7 @@ module RecordingStudioIdentity
       @idempotency_key = string_param(:idempotency_key) || SecureRandom.uuid
       render :details, status: :unprocessable_content
     rescue IdentityAlreadyExists, IdentityIntegrityError => e
-      redirect_to recording_identities_path(@parent), alert: user_message(e.message), status: :see_other
+      redirect_to recording_identities_path(@parent), alert: user_message(e), status: :see_other
     end
 
     def show; end
@@ -94,7 +94,7 @@ module RecordingStudioIdentity
       render :edit, status: :unprocessable_content
     rescue ImageRejected => e
       redirect_to edit_identity_path(@identity, **return_to_params),
-                  alert: user_message(e.message), status: :see_other
+                  alert: user_message(e), status: :see_other
     end
 
     def destroy
@@ -130,14 +130,14 @@ module RecordingStudioIdentity
       RecordingStudioIdentity.set_image(@identity, signed_blob_id: signed_blob_id, actor: current_identity_actor)
       redirect_to edit_identity_path(@identity), notice: flash_image_updated, status: :see_other
     rescue ImageRejected => e
-      redirect_to edit_identity_path(@identity), alert: user_message(e.message), status: :see_other
+      redirect_to edit_identity_path(@identity), alert: user_message(e), status: :see_other
     end
 
     def remove_image
       RecordingStudioIdentity.remove_image(@identity, actor: current_identity_actor)
       redirect_to edit_identity_path(@identity), notice: flash_image_removed, status: :see_other
     rescue ImageRejected => e
-      redirect_to edit_identity_path(@identity), alert: user_message(e.message), status: :see_other
+      redirect_to edit_identity_path(@identity), alert: user_message(e), status: :see_other
     end
 
     private
@@ -234,54 +234,48 @@ module RecordingStudioIdentity
       params.expect(identity: Identity::UPDATE_FIELDS).to_h.symbolize_keys
     end
 
-    def user_message(message)
-      ::RecordingStudioIdentity::Copy.user_message(message)
+    def user_message(error)
+      ::RecordingStudioIdentity::Copy.message_for(error)
     end
 
     def flash_cant_add
-      identity_copy("flashes.cant_add", "An identity can't be added here.")
+      identity_copy("flashes.cant_add")
     end
 
     def flash_was_added(identity)
-      name = identity.recordable.name
-      identity_copy("flashes.was_added", "#{name} was added.", name: name)
+      identity_copy("flashes.was_added", name: identity.recordable.name)
     end
 
     def flash_was_saved(identity)
-      name = identity.recordable.name
-      identity_copy("flashes.was_saved", "#{name} was saved.", name: name)
+      identity_copy("flashes.was_saved", name: identity.recordable.name)
     end
 
     def flash_in_trash(identity)
-      name = identity.recordable.name
-      identity_copy("flashes.in_trash", "#{name} is in the trash.", name: name)
+      identity_copy("flashes.in_trash", name: identity.recordable.name)
     end
 
     def flash_cant_trash(identity)
-      name = identity.recordable.name
-      identity_copy("flashes.cant_trash", "#{name} can't be moved to the trash.", name: name)
+      identity_copy("flashes.cant_trash", name: identity.recordable.name)
     end
 
     def flash_was_restored(identity)
-      name = identity.recordable.name
-      identity_copy("flashes.was_restored", "#{name} was restored.", name: name)
+      identity_copy("flashes.was_restored", name: identity.recordable.name)
     end
 
     def flash_cant_edit(identity)
-      name = identity.recordable.name
-      identity_copy("flashes.cant_edit", "You can't edit #{name}.", name: name)
+      identity_copy("flashes.cant_edit", name: identity.recordable.name)
     end
 
     def flash_choose_image
-      identity_copy("flashes.choose_image", "Choose an image to upload.")
+      identity_copy("flashes.choose_image")
     end
 
     def flash_image_updated
-      identity_copy("flashes.image_updated", "The image was updated.")
+      identity_copy("flashes.image_updated")
     end
 
     def flash_image_removed
-      identity_copy("flashes.image_removed", "The image was removed.")
+      identity_copy("flashes.image_removed")
     end
   end
 end
