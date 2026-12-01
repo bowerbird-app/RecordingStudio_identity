@@ -239,7 +239,7 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
       parent_id: @workspace.id, kind: "brand", name: "Other"
     )
     assert_response :unprocessable_entity, response.body
-    assert_includes response.body, "already the press profile here"
+    assert_includes response.body, "already the identity here"
     assert_equal created.fetch("id"), RecordingStudioIdentity.identities(@workspace).sole.id
   end
 

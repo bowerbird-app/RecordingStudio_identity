@@ -33,12 +33,6 @@ module RecordingStudioIdentity
       @copy_variables = variables
       super(message)
     end
-
-    def message
-      return Copy.t(copy_key, **copy_variables) if copy_key
-
-      super
-    end
   end
 
   class ParentNotAllowed < Error; end
@@ -51,7 +45,11 @@ module RecordingStudioIdentity
 
     def initialize(identity:)
       @identity = identity
-      super(copy_key: "flashes.already_identity", name: identity.recordable.name)
+      super(
+        "#{identity.recordable.name} is already the identity here",
+        copy_key: "flashes.already_identity",
+        name: identity.recordable.name
+      )
     end
   end
 
@@ -60,7 +58,11 @@ module RecordingStudioIdentity
 
     def initialize(identities:)
       @identities = identities
-      super(copy_key: "flashes.integrity_recorded", count: identities.size)
+      super(
+        "Only one identity is allowed here, but #{identities.size} identities are recorded",
+        copy_key: "flashes.integrity_recorded",
+        count: identities.size
+      )
     end
   end
 
@@ -78,7 +80,11 @@ module RecordingStudioIdentity
 
     def initialize(identity:)
       @identity = identity
-      super(copy_key: "flashes.restore_before_change", name: identity.recordable.name)
+      super(
+        "Restore #{identity.recordable.name} before changing it",
+        copy_key: "flashes.restore_before_change",
+        name: identity.recordable.name
+      )
     end
   end
 
@@ -87,7 +93,11 @@ module RecordingStudioIdentity
 
     def initialize(identity:)
       @identity = identity
-      super(copy_key: "flashes.cant_trash", name: identity.recordable.name)
+      super(
+        "#{identity.recordable.name} can't be moved to the trash.",
+        copy_key: "flashes.cant_trash",
+        name: identity.recordable.name
+      )
     end
   end
 
@@ -158,7 +168,7 @@ module RecordingStudioIdentity
       scope = RecordingStudio::Recording.unscoped.where(id: id, recordable_type: IDENTITY_TYPE)
       scope = scope.kept unless include_trashed
       recording = scope.take if id.present?
-      raise NotFound.new(copy_key: "api.missing", id: id.inspect) if recording.nil?
+      raise NotFound, "No identity #{id.inspect}" if recording.nil?
 
       recording
     end
@@ -217,7 +227,7 @@ module RecordingStudioIdentity
       end
       current
     rescue RecordingStudio::SlotTaken
-      raise ImageRejected.new(copy_key: "messages.image_taken")
+      raise ImageRejected.new(Slots::MESSAGES.fetch(:image), copy_key: "messages.image_taken")
     end
 
     def remove_image(identity, actor:)
@@ -292,11 +302,7 @@ module RecordingStudioIdentity
     def authorize!(recording, role, actor)
       return if allowed?(recording, role, actor)
 
-      raise NotAuthorized.new(
-        copy_key: "errors.needs_access",
-        type: label_for(recording).downcase,
-        role: role.to_s
-      )
+      raise NotAuthorized, "Changing this #{label_for(recording).downcase} needs #{role} access"
     end
 
     def parent!(parent)
@@ -350,7 +356,7 @@ module RecordingStudioIdentity
     end
 
     def parent_not_allowed!(parent)
-      raise ParentNotAllowed.new(copy_key: "errors.parent_not_allowed", type: label_for(parent))
+      raise ParentNotAllowed, "#{label_for(parent)} does not hold identities"
     end
 
     def by_name(scope)
@@ -445,7 +451,7 @@ module RecordingStudioIdentity
       )
       raise ImageRejected, result.error if result.failure?
     rescue RecordingStudio::SlotTaken
-      raise ImageRejected.new(copy_key: "messages.image_taken")
+      raise ImageRejected.new(Slots::MESSAGES.fetch(:image), copy_key: "messages.image_taken")
     rescue ArgumentError => e
       raise ImageRejected, e.message
     end

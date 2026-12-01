@@ -8,13 +8,13 @@ module RecordingStudioIdentity
       def wrap
         yield
       rescue RecordingStudioIdentity::NotFound, RecordingStudioIdentity::ParentNotAllowed => e
-        raise ::RecordingStudioApi::NotFoundError, Copy.message_for(e)
+        raise ::RecordingStudioApi::NotFoundError, e.message
       rescue RecordingStudioIdentity::NotAuthorized => e
-        raise ::RecordingStudioApi::AuthorizationError, Copy.message_for(e)
+        raise ::RecordingStudioApi::AuthorizationError, e.message
       rescue RecordingStudioIdentity::Invalid, RecordingStudioIdentity::IdentityAlreadyExists,
              RecordingStudioIdentity::IdentityIntegrityError, RecordingStudioIdentity::Trashed,
              RecordingStudioIdentity::ImageRejected, ArgumentError => e
-        raise ::RecordingStudioApi::InvalidActionInputError, Copy.message_for(e)
+        raise ::RecordingStudioApi::InvalidActionInputError, e.message
       end
     end
   end

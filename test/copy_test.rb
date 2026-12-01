@@ -23,9 +23,16 @@ class CopyTest < Minitest::Test
     configuration.label = "Press profile"
     configuration.plural_label = "Press profiles"
     conflict = RecordingStudioIdentity::IdentityIntegrityError.new(identities: [1, 2])
+    image = RecordingStudioIdentity::ImageRejected.new(
+      RecordingStudioIdentity::Slots::MESSAGES.fetch(:image),
+      copy_key: "messages.image_taken"
+    )
 
-    assert_equal "Only one press profile is allowed here, but 2 press profiles are recorded", conflict.message
-    assert_equal "An press profile can have only one image", RecordingStudioIdentity::Copy.t("messages.image_taken")
+    assert_equal "Only one identity is allowed here, but 2 identities are recorded", conflict.message
+    assert_equal "Only one press profile is allowed here, but 2 press profiles are recorded",
+                 RecordingStudioIdentity::Copy.message_for(conflict)
+    assert_equal "An identity can have only one image", image.message
+    assert_equal "An press profile can have only one image", RecordingStudioIdentity::Copy.message_for(image)
     assert_equal "An press profile can't be added here.", RecordingStudioIdentity::Copy.t("flashes.cant_add")
     assert_equal "Add press profile", RecordingStudioIdentity::Copy.t("titles.add")
     assert_equal "Edit press profile", RecordingStudioIdentity::Copy.t("titles.edit")

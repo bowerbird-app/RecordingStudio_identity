@@ -90,14 +90,5 @@ en:
         page_missing: "This page doesn't exist, or you can't see it."
         not_allowed: "Not allowed"
         forbidden_description: "You don't have permission to make this change."
-        needs_access: "Changing this %{type} needs %{role} access"
-        parent_not_allowed: "%{type} does not hold identities"
-      api:
-        no_root: "This client has no root."
-        no_identity: "This root has no identity."
-        many_identities: "This root allows many identities. Pass an id to show_identity or update_identity."
-        parent_required: "parent_id is required for %{type}"
-        parent_missing: "Parent resource was not found in this API scope"
-        missing: "No identity %{id}"
       messages:
         image_taken: "An %{term} can have only one image"
