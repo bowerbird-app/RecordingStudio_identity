@@ -40,6 +40,26 @@ module RecordingStudioIdentity
       record.errors.full_messages_for(field).to_sentence.presence
     end
 
+    def identity_kind_select?(identity)
+      return false if identity.nil?
+
+      categories = RecordingStudioIdentity.categories
+      return false if categories.empty?
+      return false if categories.one? && categories.first.key == identity.recordable.kind
+
+      true
+    end
+
+    def identity_kind_options(record, identity)
+      categories = RecordingStudioIdentity.categories
+      configured = categories.map(&:key)
+      options = categories.map { |category| [category.label, category.key] }
+      [identity.recordable.kind, record.kind].compact.uniq.each do |key|
+        options << [key, key] unless configured.include?(key)
+      end
+      options
+    end
+
     def identity_field_label(category, field)
       return category.field_label(field) if category
 

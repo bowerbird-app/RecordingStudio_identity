@@ -8,7 +8,7 @@ module RecordingStudioIdentity
     self.record_timestamps = false
 
     CREATE_FIELDS = %i[name kind description website_url].freeze
-    UPDATE_FIELDS = %i[name description website_url].freeze
+    UPDATE_FIELDS = %i[name kind description website_url].freeze
     LIMITS = {
       name: 200,
       description: 5_000,
@@ -31,11 +31,13 @@ module RecordingStudioIdentity
     normalizes :name, :description, :website_url, with: ->(value) { value.to_s.strip.presence }
     normalizes :kind, with: ->(value) { value.to_s.strip.downcase.presence }
 
+    attr_accessor :stored_kind
+
     validates :name, presence: true
     validates :kind, presence: true
     LIMITS.each { |field, maximum| validates field, length: { maximum: maximum }, allow_nil: true }
     validate :website_is_http
-    validate :kind_is_configured, if: -> { RecordingStudioIdentity.enforcing_category? }
+    validate :kind_is_configured, if: -> { RecordingStudioIdentity.enforcing_category? || stored_kind }
 
     before_create { self.created_at ||= Time.current }
 
@@ -55,6 +57,7 @@ module RecordingStudioIdentity
 
     def kind_is_configured
       return if kind.blank?
+      return if stored_kind && kind == stored_kind
       return if RecordingStudioIdentity.category(kind)
 
       errors.add(:kind, "is not a configured identity category")

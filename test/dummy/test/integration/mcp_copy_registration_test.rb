@@ -48,7 +48,7 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
     refute_includes operations_names, "create_upload"
   end
 
-  test "named crud tools bind the api operation and omit kind on update" do
+  test "named crud tools bind the api operation and include kind on update" do
     RecordingStudioIdentity::McpCopy::CRUD_OPERATIONS.each do |name, api_operation|
       tool = RecordingStudioMcp.configuration.tool(RecordingStudioIdentity::McpCopy.tool_name(name))
       copy = RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(name)
@@ -64,7 +64,11 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
     end
 
     update = RecordingStudioMcp.configuration.tool("update_identity")
-    refute update.input.key?("kind")
+    assert update.input.key?("kind")
+    surface = RecordingStudioMcp::ToolSurface.for(api: :public)
+    entry = surface.tool_entries.find { |item| item.definition[:name] == "update_identity" }
+    kind = entry.definition.dig(:inputSchema, :properties, :kind)
+    assert_equal %w[brand company organisation person], Array(kind[:enum]).map(&:to_s).sort
   end
 
   test "current identity tools bind the root endpoints and omit id" do
@@ -82,8 +86,14 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
       assert_equal copy.fetch(:output), tool.output
       refute tool.input.key?("id")
       refute tool.input.key?("parent_id")
-      refute tool.input.key?("kind")
     end
+
+    show = RecordingStudioMcp.configuration.tool("show_current_identity")
+    update = RecordingStudioMcp.configuration.tool("update_current_identity")
+    refute show.input.key?("kind")
+    assert update.input.key?("kind")
+    contract = RecordingStudioApi.registered_endpoint(:update_current_identity, api: :public).input_contract.as_json
+    assert contract.dig(:fields, :kind, :type).to_s == "string" || contract.dig("fields", "kind", "type").to_s == "string"
 
     %i[public operations].each do |api|
       show = RecordingStudioApi.registered_endpoint(:show_current_identity, api: api)
@@ -143,7 +153,7 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
       assert registration, "missing identity API on #{api}"
       assert_equal %i[create index show update], registration.operations.sort
       refute_includes registration.operations, :destroy
-      assert_includes registration.immutable_fields, "kind"
+      refute_includes registration.immutable_fields, "kind"
       assert_includes registration.capability_actions, "identity_set_image"
       assert_includes registration.capability_actions, "identity_remove_image"
       assert_includes registration.capability_actions, "create_upload"

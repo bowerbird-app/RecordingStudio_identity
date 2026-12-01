@@ -91,18 +91,48 @@ class McpCurrentIdentityTest < ActionDispatch::IntegrationTest
     assert_equal [kept.id], RecordingStudioIdentity.identities(agency).map(&:id)
   end
 
-  test "kind cannot change on the current identity" do
+  test "kind can change on the current identity" do
     identity = RecordingStudioIdentity.create(@workspace, actor: @owner, kind: "person", name: "Ada")
+    recordable_id = identity.recordable_id
+    events = RecordingStudio::Event.where(recording_id: identity.id).count
 
-    updated = call_tool("update_current_identity", kind: "brand", name: "Ada")
+    updated = call_tool("update_current_identity", kind: "brand")
 
-    assert_equal true, updated.dig("result", "isError"), updated.to_json
-    assert_includes updated.dig("result", "content", 0, "text").to_s, "kind"
-    assert_equal "person", identity.reload.recordable.kind
-    assert_equal "Ada", identity.recordable.name
+    refute updated.dig("result", "isError"), updated.to_json
+    assert_equal identity.id, updated.dig("result", "structuredContent", "id")
+    assert_equal "brand", updated.dig("result", "structuredContent", "kind")
+    assert_equal "Ada", updated.dig("result", "structuredContent", "name")
+    identity.reload
+    assert_equal "brand", identity.recordable.kind
+    assert_not_equal recordable_id, identity.recordable_id
+    assert_equal events + 1, RecordingStudio::Event.where(recording_id: identity.id).count
+
+    rejected = call_tool("update_current_identity", kind: "mascot")
+
+    assert_equal true, rejected.dig("result", "isError"), rejected.to_json
+    assert_includes rejected.dig("result", "content", 0, "text").to_s, "not a configured identity category"
+    assert_equal "brand", identity.reload.recordable.kind
+
+    with_categories(company: { label: "Company" }) do
+      kept = call_tool("update_current_identity", kind: "brand", name: "Ada Brand")
+
+      refute kept.dig("result", "isError"), kept.to_json
+      assert_equal "brand", kept.dig("result", "structuredContent", "kind")
+      assert_equal "Ada Brand", kept.dig("result", "structuredContent", "name")
+    end
+    assert_equal "brand", identity.reload.recordable.kind
   end
 
   private
+
+  def with_categories(definitions)
+    configuration = RecordingStudioIdentity.configuration
+    previous = configuration.categories
+    configuration.types = definitions
+    yield
+  ensure
+    configuration.instance_variable_set(:@categories, previous)
+  end
 
   def call_tool(name, **arguments)
     post "/recording_studio_mcp",

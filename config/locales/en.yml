@@ -28,6 +28,7 @@ en:
         view_aria: "View %{name}"
       fields:
         name: "Name"
+        kind: "Type"
         description: "About"
         image: "Image"
         website_url: "Website"
