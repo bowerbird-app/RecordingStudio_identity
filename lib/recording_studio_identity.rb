@@ -406,6 +406,7 @@ module RecordingStudioIdentity
     def revise_identity!(locked, attributes, actor:)
       current = locked.recordable
       candidate = RecordingStudio.duplicate_recordable(current)
+      candidate.stored_kind = current.kind
       candidate.assign_attributes(attributes)
       raise Invalid.new(record: candidate) unless candidate.valid?
 

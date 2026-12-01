@@ -10,7 +10,7 @@ module RecordingStudioIdentity
       NO_IDENTITY = "This root has no identity."
       MANY_IDENTITIES =
         "This root allows many identities. Pass an id to show_identity or update_identity."
-      WRITABLE = %i[name description website_url].freeze
+      WRITABLE = %i[name kind description website_url].freeze
       PATH = "current_identity"
 
       module_function
@@ -97,6 +97,7 @@ module RecordingStudioIdentity
           reject_unknown: true,
           fields: {
             name: { type: :string },
+            kind: { type: :string },
             description: { type: :string },
             website_url: { type: :string }
           }

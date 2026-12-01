@@ -59,6 +59,18 @@ class IdentitiesApiTest < ActiveSupport::TestCase
       assert_equal identity.id, revised.id
       assert_equal "person", revised.recordable.kind
       assert_nil RecordingStudioIdentity.category_for(revised)
+
+      kept = RecordingStudioIdentity.update(identity, actor: @actor, kind: "person", name: "Still the person")
+      assert_equal identity.id, kept.id
+      assert_equal "person", kept.recordable.kind
+      assert_equal "Still the person", kept.recordable.name
+
+      error = assert_raises(RecordingStudioIdentity::Invalid) do
+        RecordingStudioIdentity.update(identity, actor: @actor, kind: "brand", name: "Nope")
+      end
+      assert_includes error.message, "not a configured identity category"
+      assert_equal "person", identity.reload.recordable.kind
+
       assert_raises(RecordingStudioIdentity::Invalid) do
         RecordingStudioIdentity.create(@agency, actor: @actor, kind: "person", name: "New person")
       end
@@ -71,7 +83,7 @@ class IdentitiesApiTest < ActiveSupport::TestCase
     )
     events = RecordingStudio::Event.where(recording_id: identity.id).count
 
-    same = RecordingStudioIdentity.update(identity, actor: @actor, name: "Ada", description: "Maths")
+    same = RecordingStudioIdentity.update(identity, actor: @actor, name: "Ada", description: "Maths", kind: "person")
     assert_equal identity.recordable_id, same.recordable_id
     assert_equal events, RecordingStudio::Event.where(recording_id: identity.id).count
 
@@ -79,9 +91,15 @@ class IdentitiesApiTest < ActiveSupport::TestCase
     assert_equal identity.id, renamed.id
     assert_not_equal identity.recordable_id, renamed.recordable_id
     assert_equal "Ada King", RecordingStudioIdentity.find(identity.id).recordable.name
-    assert_raises(ArgumentError) do
-      RecordingStudioIdentity.update(identity, actor: @actor, kind: "brand", name: "Ada King")
-    end
+
+    recordable_id = renamed.recordable_id
+    events = RecordingStudio::Event.where(recording_id: identity.id).count
+    changed = RecordingStudioIdentity.update(identity, actor: @actor, kind: " Brand ")
+    assert_equal identity.id, changed.id
+    assert_equal "brand", changed.recordable.kind
+    assert_equal "Ada King", changed.recordable.name
+    assert_not_equal recordable_id, changed.recordable_id
+    assert_equal events + 1, RecordingStudio::Event.where(recording_id: identity.id).count
   end
 
   test "idempotency key returns the original recording even after trash" do

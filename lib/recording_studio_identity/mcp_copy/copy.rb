@@ -22,13 +22,14 @@ module RecordingStudioIdentity
       CREATE_DESCRIPTION =
         "#{TYPE_DESCRIPTION} Create the identity under a parent. Pass that parent's recording id as parent_id. " \
         "Send name, kind, description, and website_url at the root, not nested under attributes. name and kind " \
-        "are required. kind must be a configured category and cannot change later. description and website_url " \
+        "are required. kind must be a configured category. description and website_url " \
         "are optional. A one-slot parent that already has an identity rejects a second create. " \
         "A parent that allows many can hold several.".freeze
 
       UPDATE_DESCRIPTION =
         "#{TYPE_DESCRIPTION} Update an identity. Pass its recording id as id. The identity must already exist. " \
-        "Send name, description, and website_url at the root, not nested under attributes. kind cannot change.".freeze
+        "Send name, kind, description, and website_url at the root, not nested under attributes. " \
+        "A new kind must be a configured category. The stored kind can stay when that category was removed.".freeze
 
       SET_IMAGE_DESCRIPTION = [
         "Sets or replaces the one picture on this identity.",
@@ -52,7 +53,8 @@ module RecordingStudioIdentity
 
       NAME_FIELD = "Display name for this identity."
       KIND_FIELD =
-        "Category for this identity. Must be a configured category. Set on create. It cannot change later."
+        "Category for this identity. A new kind must be a configured category. " \
+        "The stored kind can stay when that category was removed."
       DESCRIPTION_FIELD = "About text for this identity. Leave blank to omit it."
       WEBSITE_FIELD = "HTTP or HTTPS website for this identity. Leave blank to omit it."
       SIGNED_BLOB_FIELD = Api::ImageActionCopy::SIGNED_BLOB_ID
@@ -64,11 +66,7 @@ module RecordingStudioIdentity
         "website_url" => { description: WEBSITE_FIELD }
       }.freeze
 
-      UPDATE_INPUTS = {
-        "name" => { description: NAME_FIELD },
-        "description" => { description: DESCRIPTION_FIELD },
-        "website_url" => { description: WEBSITE_FIELD }
-      }.freeze
+      UPDATE_INPUTS = CREATE_INPUTS
 
       SET_IMAGE_INPUTS = {
         "signed_blob_id" => { description: SIGNED_BLOB_FIELD }

@@ -13,10 +13,6 @@
       <% if (return_path = identity_return_to) %>
         <%= hidden_field_tag :return_to, return_path, id: nil %>
       <% end %>
-      <% if record.kind.present? && form_method.to_s == "post" %>
-        <%= hidden_field_tag "identity[kind]", record.kind, id: nil %>
-      <% end %>
-
       <% if record.errors.any? %>
         <%= render FlatPack::Alert::Component.new(
           style: :danger,
@@ -34,6 +30,20 @@
           <% end %>
 
           <div class="flex flex-col gap-4">
+            <% if identity_kind_select?(identity) %>
+              <%= render FlatPack::Select::Component.new(
+                name: "identity[kind]",
+                value: record.kind,
+                label: identity_t("fields.kind"),
+                options: identity_kind_options(record, identity),
+                required: true,
+                placeholder: nil,
+                error: identity_field_error(record, :kind)
+              ) %>
+            <% elsif record.kind.present? && form_method.to_s == "post" %>
+              <%= hidden_field_tag "identity[kind]", record.kind, id: nil %>
+            <% end %>
+
             <%= render FlatPack::TextInput::Component.new(
               name: "identity[name]",
               value: record.name,

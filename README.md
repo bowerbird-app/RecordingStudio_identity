@@ -21,12 +21,12 @@ Fields:
 | Field | Required | Limit | Notes |
 | --- | --- | --- | --- |
 | `name` | yes | 200 | Whitespace is collapsed to nil when blank |
-| `kind` | yes | category key | Checked against configured categories on create |
+| `kind` | yes | category key | A new kind must be a configured category. The stored kind can stay |
 | `description` | no | 5000 | Omitted from the detail page when blank |
 | `website_url` | no | 2048 | HTTP or HTTPS with a host |
 | image | no | 10 MB | One Attachable image |
 
-`kind` is stored lowercase. Create rejects a kind that is not configured. Update does not accept `kind`. If a category is later removed from configuration, existing identities keep that kind and stay editable.
+`kind` is stored lowercase. Create rejects a kind that is not configured. Update accepts a new kind only when that category is configured. Omitting `kind`, or sending the stored kind, still saves when that category was removed. Existing identities stay editable.
 
 `website_href` returns the stored URL only when it is an HTTP or HTTPS URI with a host. The gem does not add a scheme for you.
 
@@ -143,18 +143,18 @@ recording = RecordingStudioIdentity.create(
 RecordingStudioIdentity.identity(parent_recording) # Recording or nil; raises on :many
 RecordingStudioIdentity.identities(parent_recording, include_trashed: false)
 RecordingStudioIdentity.find(recording_id)
-RecordingStudioIdentity.update(identity_recording, actor:, name:, description:, website_url:)
+RecordingStudioIdentity.update(identity_recording, actor:, name:, kind:, description:, website_url:)
 ```
 
-`update` uses `revise`. The recording id stays the same. An update that does not change name, description, or website URL does not write a revision. `kind` is not an update field.
+`update` uses `revise`. The recording id stays the same. An update that does not change name, kind, description, or website URL does not write a revision. A new kind must be a configured category. Omitting `kind`, or sending the stored kind, still saves when that category was removed.
 
 Live lists and lookups call `RecordingStudio::Recording.kept`. `include_trashed: true` reads the unfiltered children, so a trashed identity still fills a `:one` slot until it is purged. `:many` lists the kept identities in name order.
 
 ### JSON API and MCP
 
-When Recording Studio API is loaded, this gem registers `RecordingStudioIdentity::Identity` on each configured API, including public and operations. MCP hosts that wrap those APIs get the same actions as named tools: `list_identities`, `show_identity`, `create_identity`, `update_identity`, `identity_set_image`, and `identity_remove_image`. Workspace and press center identities share that set. Tell them apart by `parent_id`. Default API create is not used, because it would skip `RecordingStudioIdentity.create`. A one-slot parent (`allow: :one`, for example a press center) that already has an identity refuses a second create. A parent that allows many (`allow: :many`, for example Agency or Project) can hold several. `create_upload` stays with Attachable. There is no delete tool. `kind` cannot change on update. Hosts must add Identity to `list_parent_id_types` for `list_identities` to advertise `parent_id`.
+When Recording Studio API is loaded, this gem registers `RecordingStudioIdentity::Identity` on each configured API, including public and operations. MCP hosts that wrap those APIs get the same actions as named tools: `list_identities`, `show_identity`, `create_identity`, `update_identity`, `identity_set_image`, and `identity_remove_image`. Workspace and press center identities share that set. Tell them apart by `parent_id`. Default API create is not used, because it would skip `RecordingStudioIdentity.create`. A one-slot parent (`allow: :one`, for example a press center) that already has an identity refuses a second create. A parent that allows many (`allow: :many`, for example Agency or Project) can hold several. `create_upload` stays with Attachable. There is no delete tool. `kind` can change to a configured category on update. Hosts must add Identity to `list_parent_id_types` for `list_identities` to advertise `parent_id`.
 
-`show_current_identity` and `update_current_identity` read and update the one identity on the root this API client is signed in to. They take no `id` and no `parent_id`. A root with no identity is an error. A root that allows many identities is an error. Use `show_identity` or `update_identity` and pass an id for that root. Update takes `name`, `description`, and `website_url` at the root of the input. `kind` cannot change. `McpCopy.tool_names` includes both names.
+`show_current_identity` and `update_current_identity` read and update the one identity on the root this API client is signed in to. They take no `id` and no `parent_id`. A root with no identity is an error. A root that allows many identities is an error. Use `show_identity` or `update_identity` and pass an id for that root. Update takes `name`, `kind`, `description`, and `website_url` at the root of the input. A new kind must be a configured category. The stored kind can stay when that category was removed. `McpCopy.tool_names` includes both names.
 
 Recording Studio MCP has no per-tool tag on a named operation. These two tools are endpoints, and MCP groups an endpoint by its OpenAPI tags. The default tag is `Identity`. Set `current_identity_tag` before docs are rendered when a host wants another group, for example Workspace:
 
@@ -188,7 +188,7 @@ end
 | POST | `/recording_studio_api/api/v1/identities/:id/actions/identity_set_image` | `:edit` on the identity |
 | POST | `/recording_studio_api/api/v1/identities/:id/actions/identity_remove_image` | `:edit` on the identity |
 
-`parent_id` is required for index and create. Index paginates with `limit` and `pagination_token`. Writes send `name`, `kind`, `description`, and `website_url` at the root of the body. `kind` is required on create and must be a configured category. Update rejects `kind`.
+`parent_id` is required for index and create. Index paginates with `limit` and `pagination_token`. Writes send `name`, `kind`, `description`, and `website_url` at the root of the body. `kind` is required on create and must be a configured category. Update accepts `kind`. A new kind must be a configured category. The stored kind can stay when that category was removed.
 
 `create_upload` prepares a direct upload for that identity. It returns `signed_blob_id`, `upload.url`, `upload.headers`, and `expires_at`. PUT the file bytes to `upload.url` with `upload.headers`, then call `identity_set_image` with `signed_blob_id`. The upload URL and the signed id expire. The default lifetime is 5 minutes. The signed id only works for this identity and the same actor. Allowed files are `image/*`, up to 10 MB. A signed id from another recording or another actor is rejected. `attach` and `import_attachment` stay off.
 
@@ -235,7 +235,7 @@ Routes are mounted with the engine. The default path is `/recording_studio_ident
 1. Category screen. Each configured category is a FlatPack radio card (`variant: :cards`): the icon sits on the left, and the label and description are left-aligned. From the `sm` breakpoint the cards are two columns. The group legend is the creation title, for screen readers, because the page heading already shows it. Nothing is selected until someone picks a category. The heading and continue label come from `config.creation`. The screen does not show `creation.description`. Continue is full width, with space above it. Nothing is recorded on this step.
 2. Details screen. From the `md` breakpoint the fields are a two-column grid. The image, name, website, and about sit in column 1. The image uploader has no visible label. The file input keeps an accessible name. Save and Cancel are separate buttons under the fields. Save starts as Flatpack's default button and becomes the primary button after a field changes (`flat-pack--unsaved-changes`). Cancel is a secondary button. Field labels come from that category.
 
-One configured category skips the category screen. Zero categories render an alert that tells the host to add a category. The details form does not offer an unrestricted kind change.
+One configured category skips the category screen. Zero categories render an alert that tells the host to add a category. The create form keeps kind in a hidden field. Edit shows a Flatpack type select of the configured categories. The select stays off when there are no categories, and when the only configured category is already the stored kind. A stored kind that is no longer configured stays in the select. A failed save labels the fields from the submitted kind.
 
 Pass `return_to` on new, create, edit, and update to come back to a host page after a successful save.
 
@@ -246,7 +246,7 @@ Pass `return_to` on new, create, edit, and update to come back to a host page af
 
 The category screen keeps the path in a hidden field, and Continue posts it on to the details form. The details and edit forms keep the same hidden field, including when save fails validation and the form renders again. Cancel and the back link use that path. A missing or ignored `return_to` leaves the previous links: back and cancel return to the identity list or the identity page, and a successful save opens the identity page. Flatpack also draws its page-nav close control to a safe `return_to`. An image that is rejected before the identity exists returns to the new form with the path still attached. An image rejected on update returns to edit the same way.
 
-`:many` index lists live identities and an add action. Trashable's screens manage trashed identities. The add action is a default-style button in the layout top-right slot, and it is shown only when create is allowed. `:one` index shows the identity, or that same add action when the slot is empty. A trashed identity offers restore and still occupies the slot. Show hides blank description and website. Edit uses that same column and the category labels. Delete is FlatPack's trash button on the Save and Cancel row, at the right, and it expands left. The button is rendered only when trash is allowed. A parent with `trashable: false` hides it. Show has no trash button. Delete then redirects back with a flash that the identity can't be moved to the trash, and the identity stays. The image control is FlatPack's image input. Choosing a file direct-uploads a signed blob, and Save stores it with the identity. Clearing a saved image and saving removes it. `DELETE` on the image path still removes it immediately. When trash is allowed, the trash button moves the identity to the trash. The visible name of an identity follows `config.label` and `config.plural_label`.
+`:many` index lists live identities and an add action. Trashable's screens manage trashed identities. The add action is a default-style button in the layout top-right slot, and it is shown only when create is allowed. `:one` index shows the identity, or that same add action when the slot is empty. A trashed identity offers restore and still occupies the slot. Show hides blank description and website. Edit uses that same column, the category labels, and the type select. Delete is FlatPack's trash button on the Save and Cancel row, at the right, and it expands left. The button is rendered only when trash is allowed. A parent with `trashable: false` hides it. Show has no trash button. Delete then redirects back with a flash that the identity can't be moved to the trash, and the identity stays. The image control is FlatPack's image input. Choosing a file direct-uploads a signed blob, and Save stores it with the identity. Clearing a saved image and saving removes it. `DELETE` on the image path still removes it immediately. When trash is allowed, the trash button moves the identity to the trash. The visible name of an identity follows `config.label` and `config.plural_label`.
 
 ## Display components
 

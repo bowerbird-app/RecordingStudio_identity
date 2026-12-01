@@ -6,6 +6,18 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
+## [0.13.0] - 2026-12-01
+
+### Changed
+
+- An identity's kind can change after it is created. Update, the edit form, the JSON API, and MCP accept `kind`. A new kind must be a configured category. Omitting `kind`, or sending the stored kind, still saves when that category was removed. The recording id stays the same. A kind-only change writes one revision. Edit shows a type select of the configured categories. The select stays off when there are no categories, and when the only configured category is already the stored kind. A stored kind that is no longer configured stays in the select.
+
+### Upgrade notes
+
+Pin `v0.13.0`. There is no migration. `update_identity` and `update_current_identity` take `kind`. A kind that is not configured is rejected when it differs from the stored kind.
+
+Compare [v0.12.0...v0.13.0](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.12.0...v0.13.0).
+
 ## [0.12.0] - 2026-11-24
 
 ### Added

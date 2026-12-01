@@ -13,7 +13,8 @@ module RecordingStudioIdentity
 
       UPDATE_CURRENT_DESCRIPTION =
         "Update the identity on the root this client is signed in to. Send no id and no parent_id. " \
-        "Send name, description, and website_url at the root, not nested under attributes. kind cannot change. " \
+        "Send name, kind, description, and website_url at the root, not nested under attributes. " \
+        "A new kind must be a configured category. The stored kind can stay when that category was removed. " \
         "That call writes only this client's root. " \
         "A root with no identity is an error. " \
         "A root that allows many identities (allow: :many) is an error. Use update_identity and pass an id."

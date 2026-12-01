@@ -90,7 +90,7 @@ module RecordingStudioIdentity
       redirect_to_saved_identity(identity, notice: flash_was_saved(identity))
     rescue Invalid => e
       @record = e.record
-      @category = RecordingStudioIdentity.category_for(@identity)
+      @category = RecordingStudioIdentity.category(@record.kind)
       render :edit, status: :unprocessable_content
     rescue ImageRejected => e
       redirect_to edit_identity_path(@identity, **return_to_params),

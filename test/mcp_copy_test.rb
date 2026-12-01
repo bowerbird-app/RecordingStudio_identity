@@ -23,12 +23,15 @@ class McpCopyTest < Minitest::Test
     refute_includes names, "destroy_identity"
   end
 
-  def test_update_copy_omits_kind_and_delete
+  def test_update_copy_includes_kind_and_omits_delete
     update = RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:update)
     create = RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:create)
 
-    assert_equal %w[description name website_url], update.fetch(:input).keys.sort
+    assert_equal %w[description kind name website_url], update.fetch(:input).keys.sort
+    assert_includes update.fetch(:description), "configured category"
+    refute_includes update.fetch(:description), "cannot change"
     assert_includes create.fetch(:input).keys, "kind"
+    refute_includes create.fetch(:description), "cannot change"
     refute_includes update.fetch(:description), "Access"
     refute_includes update.fetch(:description), "Accessible"
     refute_includes RecordingStudioIdentity::McpCopy::TYPE_DESCRIPTION, "Access"
@@ -44,18 +47,19 @@ class McpCopyTest < Minitest::Test
     assert_includes RecordingStudioIdentity::McpCopy::TYPE_DESCRIPTION, "allow: :many"
   end
 
-  def test_current_identity_copy_takes_no_id_and_rejects_kind
+  def test_current_identity_copy_takes_no_id_and_accepts_kind
     show = RecordingStudioIdentity::McpCopy::CurrentCopy::CURRENT_COPY.fetch(:show_current_identity)
     update = RecordingStudioIdentity::McpCopy::CurrentCopy::CURRENT_COPY.fetch(:update_current_identity)
 
     assert_equal "show_current_identity", RecordingStudioIdentity::McpCopy.tool_name(:show_current_identity)
     assert_equal "update_current_identity", RecordingStudioIdentity::McpCopy.tool_name(:update_current_identity)
     assert_empty show.fetch(:input)
-    assert_equal %w[description name website_url], update.fetch(:input).keys.sort
+    assert_equal %w[description kind name website_url], update.fetch(:input).keys.sort
     assert_includes show.fetch(:description), "no id"
     assert_includes show.fetch(:description), "no parent_id"
     assert_includes show.fetch(:description), "allow: :many"
-    assert_includes update.fetch(:description), "kind cannot change"
+    assert_includes update.fetch(:description), "configured category"
+    refute_includes update.fetch(:description), "cannot change"
     assert_includes update.fetch(:description), "at the root"
     assert_equal "The identity on this root.", show.fetch(:output)
     assert_equal "The identity after the change.", update.fetch(:output)

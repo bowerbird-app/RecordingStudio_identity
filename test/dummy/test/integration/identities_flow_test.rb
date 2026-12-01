@@ -104,6 +104,8 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
   test "creating from the details form shows the identity and omits empty fields" do
     get recording_studio_identity.new_recording_identity_path(@agency, kind: "brand")
     assert_response :success
+    assert_select "input[type=hidden][name='identity[kind]'][value=brand]"
+    assert_select "select[name='identity[kind]']", count: 0
 
     assert_difference -> { RecordingStudioIdentity.identities(@agency).size }, 1 do
       post recording_studio_identity.recording_identities_path(@agency), params: {
@@ -119,7 +121,7 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "https://example.com"
   end
 
-  test "edit uses category labels and does not offer a kind field" do
+  test "edit uses category labels and offers the configured kinds" do
     identity = RecordingStudioIdentity.identities(@studio).sole
 
     get recording_studio_identity.edit_identity_path(identity)
@@ -135,7 +137,9 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "flat-pack--image-input"
     assert_includes response.body, "recording-studio-attachable--attachment-revision-upload"
     refute_includes response.body, "Change image"
-    refute_includes response.body, "identity[kind]"
+    assert_select "select[name='identity[kind]']"
+    assert_select "select[name='identity[kind]'] option[value=person][selected=selected]"
+    assert_equal %w[person company brand organisation], css_select("select[name='identity[kind]'] option").map { |option| option["value"] }
     assert_identity_form_order(response.body, removable: true)
     assert_includes response.body, 'data-theme="rounded"'
     assert_select "[data-controller~='flat-pack--trash-button']", count: 0
@@ -150,6 +154,112 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     }
     assert_redirected_to recording_studio_identity.identity_path(identity)
     assert_equal identity.recordable_id, identity.reload.recordable_id
+  end
+
+  test "changing kind writes one revision and keeps the recording id" do
+    identity = RecordingStudioIdentity.identity(@studio)
+    recording_id = identity.id
+    recordable_id = identity.recordable_id
+    events = RecordingStudio::Event.where(recording_id: identity.id).count
+
+    patch recording_studio_identity.identity_path(identity), params: {
+      identity: { kind: "brand", name: "Sarah Jones", description: "Photographer and creator", website_url: "https://example.com" }
+    }
+
+    assert_redirected_to recording_studio_identity.identity_path(identity)
+    identity.reload
+    assert_equal recording_id, identity.id
+    assert_equal "brand", identity.recordable.kind
+    assert_not_equal recordable_id, identity.recordable_id
+    assert_equal events + 1, RecordingStudio::Event.where(recording_id: identity.id).count
+  end
+
+  test "edit with no categories keeps today's form" do
+    identity = RecordingStudioIdentity.identity(@studio)
+
+    with_categories({}) do
+      get recording_studio_identity.edit_identity_path(identity)
+
+      assert_response :success
+      assert_select "select[name='identity[kind]']", count: 0
+      refute_includes response.body, "identity[kind]"
+      assert_includes response.body, "Name"
+
+      patch recording_studio_identity.identity_path(identity), params: {
+        identity: { name: "Sarah Jones", description: "Still the press profile", website_url: "https://example.com" }
+      }
+    end
+
+    assert_redirected_to recording_studio_identity.identity_path(identity)
+    assert_equal "person", identity.reload.recordable.kind
+    assert_equal "Still the press profile", identity.recordable.description
+  end
+
+  test "edit hides the kind select when the only category is already selected" do
+    identity = RecordingStudioIdentity.identity(@studio)
+
+    with_categories(person: { label: "Person", fields: { name: "Full name" } }) do
+      get recording_studio_identity.edit_identity_path(identity)
+
+      assert_response :success
+      assert_includes response.body, "Full name"
+      assert_select "select[name='identity[kind]']", count: 0
+      refute_includes response.body, "identity[kind]"
+    end
+  end
+
+  test "edit keeps a retired kind and can save it" do
+    identity = RecordingStudioIdentity.identity(@studio)
+
+    with_categories(brand: { label: "Brand", fields: { name: "Brand name" } }) do
+      get recording_studio_identity.edit_identity_path(identity)
+
+      assert_response :success
+      assert_select "select[name='identity[kind]'] option[value=person][selected=selected]"
+      assert_select "select[name='identity[kind]'] option[value=brand]"
+
+      patch recording_studio_identity.identity_path(identity), params: {
+        identity: { kind: "person", name: "Sarah Jones", description: "Still here", website_url: "https://example.com" }
+      }
+    end
+
+    assert_redirected_to recording_studio_identity.identity_path(identity)
+    identity.reload
+    assert_equal "person", identity.recordable.kind
+    assert_equal "Still here", identity.recordable.description
+  end
+
+  test "a failed save labels the form from the submitted kind" do
+    identity = RecordingStudioIdentity.identity(@studio)
+
+    with_categories(
+      person: { label: "Person", fields: { name: "Full name" } },
+      brand: { label: "Brand", fields: { name: "Brand name" } }
+    ) do
+      patch recording_studio_identity.identity_path(identity), params: {
+        identity: { kind: "brand", name: "Sarah Jones", description: "Photographer", website_url: "javascript:alert(1)" }
+      }
+
+      assert_response :unprocessable_content
+      assert_select "label", text: "Brand name"
+      assert_select "label", text: "Full name", count: 0
+      assert_select "select[name='identity[kind]'] option[value=brand][selected=selected]"
+    end
+
+    assert_equal "person", identity.reload.recordable.kind
+  end
+
+  test "an unconfigured kind is rejected on edit" do
+    identity = RecordingStudioIdentity.identity(@studio)
+
+    patch recording_studio_identity.identity_path(identity), params: {
+      identity: { kind: "mascot", name: "Sarah Jones", description: "Photographer", website_url: "https://example.com" }
+    }
+
+    assert_response :unprocessable_content
+    assert_includes response.body, "not a configured identity category"
+    assert_select "select[name='identity[kind]'] option[value=mascot][selected=selected]"
+    assert_equal "person", identity.reload.recordable.kind
   end
 
   test "saving a cleared image removes it and an empty file does not replace it" do

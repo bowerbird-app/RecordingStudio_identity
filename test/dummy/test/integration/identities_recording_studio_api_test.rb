@@ -243,12 +243,38 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     assert_equal created.fetch("id"), RecordingStudioIdentity.identities(@workspace).sole.id
   end
 
-  test "kind cannot change on update" do
+  test "kind can change on update and a retired kind can stay" do
     identity = RecordingStudioIdentity.create(@workspace, actor: @owner, kind: "person", name: "Ada")
+    recordable_id = identity.recordable_id
+    events = RecordingStudio::Event.where(recording_id: identity.id).count
 
-    call(:patch, "/identities/#{identity.id}", @editor_token, kind: "brand", name: "Ada")
+    updated = call(:patch, "/identities/#{identity.id}", @editor_token, kind: "brand")
+    assert_response :success, response.body
+    assert_equal identity.id, updated.fetch("id")
+    assert_equal "brand", updated.fetch("kind")
+    identity.reload
+    assert_equal "brand", identity.recordable.kind
+    assert_equal "Ada", identity.recordable.name
+    assert_not_equal recordable_id, identity.recordable_id
+    assert_equal events + 1, RecordingStudio::Event.where(recording_id: identity.id).count
+
+    call(:patch, "/identities/#{identity.id}", @editor_token, kind: "mascot")
     assert_response :unprocessable_entity, response.body
-    assert_equal "person", RecordingStudioIdentity.find(identity.id).recordable.kind
+    assert_includes response.body, "not a configured identity category"
+    assert_equal "brand", identity.reload.recordable.kind
+
+    with_categories(company: { label: "Company" }) do
+      kept = call(:patch, "/identities/#{identity.id}", @editor_token, kind: "brand", name: "Ada Brand")
+      assert_response :success, response.body
+      assert_equal "brand", kept.fetch("kind")
+      assert_equal "Ada Brand", kept.fetch("name")
+
+      omitted = call(:patch, "/identities/#{identity.id}", @editor_token, description: "Still a brand")
+      assert_response :success, response.body
+      assert_equal "brand", omitted.fetch("kind")
+    end
+    assert_equal "brand", identity.reload.recordable.kind
+    assert_equal "Still a brand", identity.recordable.description
   end
 
   test "identity api registration matches ui roles and skips trash attach helpers" do
@@ -256,7 +282,13 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     assert_equal %i[create index show update], registration.operations
     assert_equal %w[create_upload identity_remove_image identity_set_image], registration.capability_actions
     assert_equal false, registration.auto_capability_actions
-    assert_includes registration.immutable_fields, "kind"
+    refute_includes registration.immutable_fields, "kind"
+    document = RecordingStudioApi::Services::OpenapiDocument.call
+    patch = document[:paths]["/recording_studio_api/api/v1/identities/{id}"]["patch"]
+    kind = request_property(patch, "kind")
+    assert_equal %w[brand company organisation person], Array(kind[:enum] || kind["enum"]).sort
+    assert_includes patch[:description], "configured category"
+    refute_includes patch[:description], "kind cannot"
 
     set_image = RecordingStudioApi.capability_action(:identity_set_image)
     remove_image = RecordingStudioApi.capability_action(:identity_remove_image)
@@ -413,6 +445,22 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
   def response_property(operation, name)
     properties = operation.dig(:responses, "200", "content", "application/json", "schema", "properties")
     properties.fetch(name.to_s)
+  end
+
+  def request_property(operation, name)
+    body = operation[:requestBody] || operation["requestBody"]
+    schema = body.dig(:content, "application/json", :schema) || body.dig("content", "application/json", "schema")
+    properties = schema[:properties] || schema["properties"]
+    properties[name.to_s] || properties[name.to_sym]
+  end
+
+  def with_categories(definitions)
+    configuration = RecordingStudioIdentity.configuration
+    previous = configuration.categories
+    configuration.types = definitions
+    yield
+  ensure
+    configuration.instance_variable_set(:@categories, previous)
   end
 
   def image_operation(document, action_name)

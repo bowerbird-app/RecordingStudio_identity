@@ -37,7 +37,7 @@ module RecordingStudioIdentity
         api:, operations: %i[index show create update], auto_capability_actions: false,
         capability_actions: %i[create_upload identity_set_image identity_remove_image],
         serializer: method(:serialize_fields),
-        output_keys: OUTPUT_KEYS, writable_attributes: FIELDS, immutable_fields: %i[kind],
+        output_keys: OUTPUT_KEYS, writable_attributes: FIELDS,
         openapi: openapi_docs
       }
     end
@@ -119,8 +119,8 @@ module RecordingStudioIdentity
 
     def update_docs
       docs("Identity - Update",
-           "Revises an identity. Needs Accessible edit on it. name, description, and website_url may " \
-           "change. kind cannot.")
+           "Revises an identity. Needs Accessible edit on it. name, description, website_url, and kind may " \
+           "change. A new kind must be a configured category. The stored kind can stay when that category was removed.")
     end
 
     def docs(summary, description)
