@@ -3,21 +3,39 @@
 module RecordingStudioIdentity
   class ConfigurationError < ArgumentError; end
 
-  Category = Data.define(:key, :label, :description, :icon, :fields) do
+  Category = Data.define(:key, :configured_label, :configured_description, :icon, :fields) do
+    def label
+      return configured_label if configured_label.present?
+
+      translated("label") || key.to_s.humanize
+    end
+
+    def description
+      return configured_description unless configured_description.nil?
+
+      translated("description")
+    end
+
     def field_label(field)
       configured = fields[field.to_sym]
       return configured if configured.present?
 
-      I18n.t(
-        "recording_studio.identity.fields.#{field}",
-        default: field.to_s.humanize
-      )
+      Copy.t("fields.#{field}")
     end
 
     def icon_name
       return if icon.blank?
 
       Categories::ICON_ALIASES.fetch(icon, icon)
+    end
+
+    private
+
+    def translated(suffix)
+      copy_key = "categories.#{key}.#{suffix}"
+      return unless I18n.exists?("recording_studio.identity.#{copy_key}")
+
+      Copy.t(copy_key)
     end
   end
 
@@ -26,12 +44,6 @@ module RecordingStudioIdentity
   # Host category registry. Keys are normalized once at the configuration boundary.
   module Categories
     FIELD_NAMES = %i[name description image website_url].freeze
-    DEFAULT_FIELD_LABELS = {
-      name: "Name",
-      description: "About",
-      image: "Image",
-      website_url: "Website"
-    }.freeze
     KEY_FORMAT = /\A[a-z][a-z0-9_]*\z/
     ICON_ALIASES = {
       "user-round" => "user",
@@ -39,30 +51,10 @@ module RecordingStudioIdentity
       "users" => "user-group"
     }.freeze
     DEFAULTS = {
-      person: {
-        label: "Person",
-        description: "Creators, influencers and individuals",
-        icon: "user",
-        fields: DEFAULT_FIELD_LABELS
-      },
-      company: {
-        label: "Company",
-        description: "Businesses and corporations",
-        icon: "building-office-2",
-        fields: DEFAULT_FIELD_LABELS
-      },
-      brand: {
-        label: "Brand",
-        description: "Products and commercial brands",
-        icon: "tag",
-        fields: DEFAULT_FIELD_LABELS
-      },
-      organisation: {
-        label: "Organisation",
-        description: "Clubs, institutions and nonprofits",
-        icon: "user-group",
-        fields: DEFAULT_FIELD_LABELS
-      }
+      person: { icon: "user" },
+      company: { icon: "building-office-2" },
+      brand: { icon: "tag" },
+      organisation: { icon: "user-group" }
     }.freeze
 
     module_function
@@ -110,8 +102,8 @@ module RecordingStudioIdentity
 
       Category.new(
         key: key,
-        label: optional_string(values, :label).presence || key.humanize,
-        description: optional_string(values, :description),
+        configured_label: optional_string(values, :label).presence,
+        configured_description: optional_string(values, :description),
         icon: optional_string(values, :icon),
         fields: fields(key, values[:fields] || values["fields"])
       )

@@ -72,9 +72,9 @@ module RecordingStudioIdentity
     def creation
       raw = @creation_overrides
       Creation.new(
-        title: raw[:title].presence || copy("creation.title", "What would you like to represent?"),
+        title: raw[:title].presence || locale("creation.title"),
         description: creation_description(raw),
-        continue_label: raw[:continue_label].presence || copy("creation.continue_label", "Continue")
+        continue_label: raw[:continue_label].presence || locale("creation.continue_label")
       )
     end
 
@@ -110,11 +110,11 @@ module RecordingStudioIdentity
     def creation_description(raw)
       return raw[:description].presence if raw[:description_set]
 
-      copy("creation.description", "Choose the type of identity you'd like to create.").presence
+      locale("creation.description").presence
     end
 
-    def copy(key, default)
-      I18n.t("recording_studio.identity.#{key}", **terminology.interpolations, default: default)
+    def locale(key)
+      Copy.t(key, **terminology.interpolations)
     end
   end
 end

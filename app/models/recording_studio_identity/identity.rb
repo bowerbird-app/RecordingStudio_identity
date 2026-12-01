@@ -52,7 +52,7 @@ module RecordingStudioIdentity
       return if website_url.blank?
       return if website_href.present?
 
-      errors.add(:website_url, "must be an HTTP or HTTPS URL")
+      errors.add(:website_url, Copy.t("validations.website_url"))
     end
 
     def kind_is_configured
@@ -60,7 +60,7 @@ module RecordingStudioIdentity
       return if stored_kind && kind == stored_kind
       return if RecordingStudioIdentity.category(kind)
 
-      errors.add(:kind, "is not a configured identity category")
+      errors.add(:kind, Copy.t("validations.kind"))
     end
 
     def parsed_website

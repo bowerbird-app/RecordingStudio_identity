@@ -11,11 +11,11 @@ module RecordingStudioIdentity
     end
 
     def label
-      @label || I18n.t(LABEL_KEY, default: "Identity")
+      @label || I18n.t(LABEL_KEY)
     end
 
     def plural_label
-      @plural_label || I18n.t(PLURAL_KEY, default: "Identities")
+      @plural_label || I18n.t(PLURAL_KEY)
     end
 
     def term
@@ -26,18 +26,12 @@ module RecordingStudioIdentity
       in_sentence(plural_label)
     end
 
-    def article
-      vowel?(term) ? "an" : "a"
-    end
-
     def interpolations
       {
         label: label,
         plural_label: plural_label,
         term: term,
-        plural: plural,
-        article: article,
-        Article: article.capitalize
+        plural: plural
       }
     end
 
@@ -50,10 +44,6 @@ module RecordingStudioIdentity
 
     def in_sentence(text)
       text.sub(/\A[[:upper:]]/, &:downcase)
-    end
-
-    def vowel?(text)
-      text.lstrip.match?(/\A[aeiou]/i)
     end
   end
 end

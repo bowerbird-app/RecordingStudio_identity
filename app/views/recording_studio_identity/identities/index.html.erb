@@ -28,10 +28,10 @@
     <%= render FlatPack::Alert::Component.new(
       style: :danger,
       title: identity_t("integrity.title", name: identity_recording_name(@parent), count: identities.size),
-      description: [
-        identity_t("integrity.holds_one", type: identity_recording_type_label(@parent).downcase),
-        identity_t("integrity.stays_off")
-      ].join(" ")
+      description: identity_t(
+        "integrity.explanation",
+        type: identity_recording_type_label(@parent).downcase
+      )
     ) %>
     <%= render FlatPack::List::Component.new(divider: true) do %>
       <% identities.each do |identity| %>

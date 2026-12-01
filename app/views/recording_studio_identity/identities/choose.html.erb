@@ -13,7 +13,7 @@
     <%= render FlatPack::Alert::Component.new(
       style: :danger,
       title: identity_t("form.save_failed_title"),
-      description: "Choose one of the configured categories."
+      description: identity_t("creation.choose_category")
     ) %>
   <% end %>
 

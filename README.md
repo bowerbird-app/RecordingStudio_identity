@@ -77,13 +77,15 @@ RecordingStudioIdentity.configure do |config|
 end
 ```
 
-`config.label` and `config.plural_label` are the singular and plural names on screen. Headings, buttons, empty states, flashes, and trash and restore copy use them. Leave both unset to keep Identity and Identities. Those defaults come from `config/locales/en.yml`, so a locale can rename them too. Set both together. `label` is the heading form (`Press profile`, `+ Press profile`). Sentences lowercase the first letter (`Add press profile`, `No press profiles yet`). A word that starts with a, e, i, o, or u takes "an". Any other word takes "a".
+`config.label` and `config.plural_label` are the singular and plural names on screen. Headings, buttons, empty states, flashes, and trash and restore copy use them. Leave both unset to keep Identity and Identities. Those defaults come from `config/locales/en.yml`, so a locale can rename them too. Set both together. `label` is the heading form (`Press profile`, `+ Press profile`). Sentences lowercase the first letter (`Add press profile`, `No press profiles yet`).
 
-`config.types` is a map of category key to label, description, icon, and field labels. Keys are normalized to lowercase. Duplicate normalized keys are rejected. Unknown options and unknown field names are rejected. Field labels change presentation only. Every category uses the same model. The default labels are Name, About, Image, and Website. Set `fields` to replace any of them.
+Sentences that need an article include it for the default word identity (`An %{term}`). The gem does not insert "a" or "an" for you. A host that renames the term overrides those sentences in its own locale file. `RecordingStudio.recordable_type_label` for an identity returns this terminology label. The recordable declaration still stores Identity and Identities, because Recording Studio requires those strings on the type.
+
+`config.types` is a map of category key to label, description, icon, and field labels. Keys are normalized to lowercase. Duplicate normalized keys are rejected. Unknown options and unknown field names are rejected. Field labels change presentation only. Every category uses the same model. The default labels are Name, About, Image, and Website. They are read from the locale when the screen renders, so a host translation of `fields.website_url` applies when `config.types` leaves that field unset. A string set in `config.types` wins. The website validation names the attribute Website.
 
 Icons accept the Heroicon names used by FlatPack. `user-round`, `building-2`, and `users` are accepted as aliases.
 
-When `config.types` is omitted, the gem uses person, company, brand, and organisation. There is no Featured In default.
+When `config.types` is omitted, the gem uses person, company, brand, and organisation. Their names and descriptions are read from the locale. There is no Featured In default.
 
 `config.creation` still accepts a title, description, and continue label. Blank values fall back to `config/locales/en.yml`. Set `description` to a blank string and the config object omits it. The category screen shows the title and the continue label. It does not render the description.
 

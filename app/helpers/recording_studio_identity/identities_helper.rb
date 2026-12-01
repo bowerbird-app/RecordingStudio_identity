@@ -63,7 +63,7 @@ module RecordingStudioIdentity
     def identity_field_label(category, field)
       return category.field_label(field) if category
 
-      I18n.t("recording_studio.identity.fields.#{field}", default: field.to_s.humanize)
+      RecordingStudioIdentity::Copy.t("fields.#{field}")
     end
 
     def identity_category_label(identity)

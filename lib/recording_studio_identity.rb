@@ -25,7 +25,16 @@ module RecordingStudioIdentity
   ACTIONS = %i[view create update trash restore].freeze
   private_constant :ACTIONS
 
-  class Error < StandardError; end
+  class Error < StandardError
+    attr_reader :copy_key, :copy_variables
+
+    def initialize(message = nil, copy_key: nil, **variables)
+      @copy_key = copy_key
+      @copy_variables = variables
+      super(message)
+    end
+  end
+
   class ParentNotAllowed < Error; end
   class NotAuthorized < Error; end
   class NotFound < Error; end
@@ -36,7 +45,11 @@ module RecordingStudioIdentity
 
     def initialize(identity:)
       @identity = identity
-      super("#{identity.recordable.name} is already the identity here")
+      super(
+        "#{identity.recordable.name} is already the identity here",
+        copy_key: "flashes.already_identity",
+        name: identity.recordable.name
+      )
     end
   end
 
@@ -45,7 +58,11 @@ module RecordingStudioIdentity
 
     def initialize(identities:)
       @identities = identities
-      super("Only one identity is allowed here, but #{identities.size} identities are recorded")
+      super(
+        "Only one identity is allowed here, but #{identities.size} identities are recorded",
+        copy_key: "flashes.integrity_recorded",
+        count: identities.size
+      )
     end
   end
 
@@ -63,7 +80,11 @@ module RecordingStudioIdentity
 
     def initialize(identity:)
       @identity = identity
-      super("Restore #{identity.recordable.name} before changing it")
+      super(
+        "Restore #{identity.recordable.name} before changing it",
+        copy_key: "flashes.restore_before_change",
+        name: identity.recordable.name
+      )
     end
   end
 
@@ -72,7 +93,11 @@ module RecordingStudioIdentity
 
     def initialize(identity:)
       @identity = identity
-      super("#{identity.recordable.name} can't be moved to the trash.")
+      super(
+        "#{identity.recordable.name} can't be moved to the trash.",
+        copy_key: "flashes.cant_trash",
+        name: identity.recordable.name
+      )
     end
   end
 
@@ -202,7 +227,7 @@ module RecordingStudioIdentity
       end
       current
     rescue RecordingStudio::SlotTaken
-      raise ImageRejected, Slots::MESSAGES.fetch(:image)
+      raise ImageRejected.new(Slots::MESSAGES.fetch(:image), copy_key: "messages.image_taken")
     end
 
     def remove_image(identity, actor:)
@@ -426,7 +451,7 @@ module RecordingStudioIdentity
       )
       raise ImageRejected, result.error if result.failure?
     rescue RecordingStudio::SlotTaken
-      raise ImageRejected, Slots::MESSAGES.fetch(:image)
+      raise ImageRejected.new(Slots::MESSAGES.fetch(:image), copy_key: "messages.image_taken")
     rescue ArgumentError => e
       raise ImageRejected, e.message
     end
@@ -450,6 +475,11 @@ require "recording_studio_identity/slots"
 require "recording_studio_identity/capability"
 require "recording_studio_identity/copy"
 require "recording_studio_identity/display_helper"
+
+RecordingStudio::Labels.register_formatter(
+  RecordingStudioIdentity::IDENTITY_TYPE,
+  type_label: ->(*) { RecordingStudioIdentity.configuration.terminology.label }
+)
 
 RecordingStudio.configuration.hooks.extend_model(:recording) do
   def recording_studio_trashable_trash!(actor: nil, impersonator: nil, metadata: {})

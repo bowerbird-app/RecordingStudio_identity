@@ -38,17 +38,14 @@ module RecordingStudioIdentity
 
     def render_not_found
       render_error :not_found,
-                   title: identity_copy("errors.not_found", "Not found"),
-                   description: identity_copy("errors.page_missing", "This page doesn't exist, or you can't see it.")
+                   title: identity_copy("errors.not_found"),
+                   description: identity_copy("errors.page_missing")
     end
 
     def render_forbidden
       render_error :forbidden,
-                   title: identity_copy("errors.not_allowed", "Not allowed"),
-                   description: identity_copy(
-                     "errors.forbidden_description",
-                     "You don't have permission to make this change."
-                   )
+                   title: identity_copy("errors.not_allowed"),
+                   description: identity_copy("errors.forbidden_description")
     end
 
     def render_error(status, title:, description:)
@@ -59,12 +56,12 @@ module RecordingStudioIdentity
 
     def redirect_to_trashed_identity(error)
       redirect_to identity_path(error.identity),
-                  alert: ::RecordingStudioIdentity::Copy.user_message(error.message),
+                  alert: ::RecordingStudioIdentity::Copy.message_for(error),
                   status: :see_other
     end
 
-    def identity_copy(key, default, **)
-      ::RecordingStudioIdentity::Copy.t(key, default: default, **)
+    def identity_copy(key, **)
+      ::RecordingStudioIdentity::Copy.t(key, **)
     end
   end
 end
