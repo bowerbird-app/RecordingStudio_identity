@@ -64,6 +64,10 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
     end
 
     update = RecordingStudioMcp.configuration.tool("update_identity")
+    assert_equal "List workspaces", RecordingStudioMcp.configuration.tool("list_identities").title
+    assert_equal "Show workspace", RecordingStudioMcp.configuration.tool("show_identity").title
+    assert_equal "Create workspace", RecordingStudioMcp.configuration.tool("create_identity").title
+    assert_equal "Update workspace", update.title
     assert update.input.key?("kind")
     surface = RecordingStudioMcp::ToolSurface.for(api: :public)
     entry = surface.tool_entries.find { |item| item.definition[:name] == "update_identity" }

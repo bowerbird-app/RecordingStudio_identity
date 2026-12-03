@@ -27,6 +27,16 @@ class McpCopyTest < Minitest::Test
     update = RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:update)
     create = RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:create)
 
+    assert_equal "List workspaces", RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:list).fetch(:title)
+    assert_equal "Show workspace", RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:show).fetch(:title)
+    assert_equal "Create workspace", create.fetch(:title)
+    assert_equal "Update workspace", update.fetch(:title)
+    assert_equal "The workspaces under that parent.",
+                 RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:list).fetch(:output)
+    assert_equal "The workspace for that id.", RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:show).fetch(:output)
+    assert_equal "The created workspace.", create.fetch(:output)
+    assert_equal "The workspace after the change.", update.fetch(:output)
+    assert_equal "Display name for this workspace.", create.fetch(:input).fetch("name").fetch(:description)
     assert_equal %w[description kind name website_url], update.fetch(:input).keys.sort
     assert_includes update.fetch(:description), "configured category"
     refute_includes update.fetch(:description), "cannot change"
@@ -61,8 +71,8 @@ class McpCopyTest < Minitest::Test
     assert_includes update.fetch(:description), "configured category"
     refute_includes update.fetch(:description), "cannot change"
     assert_includes update.fetch(:description), "at the root"
-    assert_equal "The identity on this root.", show.fetch(:output)
-    assert_equal "The identity after the change.", update.fetch(:output)
+    assert_equal "The workspace on this root.", show.fetch(:output)
+    assert_equal "The workspace after the change.", update.fetch(:output)
     refute_includes show.fetch(:description), "Access"
     refute_includes update.fetch(:description), "Access"
   end
@@ -98,25 +108,59 @@ class McpCopyTest < Minitest::Test
     assert_includes openapi_set, RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
     assert_includes openapi_remove, RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
     assert_equal(
-      "The picture is the one Attachable image on this identity, stored under the name image. " \
+      "The picture is the one Attachable image on this workspace, stored under the name image. " \
       "Use this to store the first picture or replace the current one. " \
-      "Call create_upload on this identity first. " \
+      "Call create_upload on this workspace first. " \
       "It returns signed_blob_id, upload.url, and upload.headers. " \
       "PUT the file bytes to upload.url with upload.headers, then pass signed_blob_id here. " \
       "A signed id from another recording or another actor is rejected. " \
-      "Needs edit access. A trashed identity is rejected. " \
-      "Allowed files are image types (image/*), up to 10 MB. An identity holds one picture. " \
+      "Needs edit access. A trashed workspace is rejected. " \
+      "Allowed files are image types (image/*), up to 10 MB. This workspace holds one picture. " \
       "Replacing revises that attachment recording and restores it when it was trashed.",
       openapi_set
     )
     assert_equal(
-      "Removes the picture from this identity. The name, kind, description, and website URL stay. " \
-      "Needs edit access. A trashed identity is rejected. " \
+      "Removes the picture from this workspace. The name, kind, description, and website URL stay. " \
+      "Needs edit access. A trashed workspace is rejected. " \
       "If there is no picture, or that picture is already trashed, the call succeeds and changes nothing. " \
       "Otherwise the attachment is trashed. This API does not restore it. " \
       "A later set image revises that same attachment.",
       openapi_remove
     )
+  end
+
+  def test_visible_copy_keeps_identity_only_in_tool_names
+    allowed = %w[
+      create_identity
+      identity_create_upload
+      identity_remove_image
+      identity_set_image
+      list_identities
+      show_current_identity
+      show_identity
+      update_current_identity
+      update_identity
+    ]
+    strings = [
+      RecordingStudioIdentity::McpCopy::TYPE_DESCRIPTION,
+      RecordingStudioIdentity::McpCopy::LIST_DESCRIPTION,
+      RecordingStudioIdentity::McpCopy::SHOW_DESCRIPTION,
+      RecordingStudioIdentity::McpCopy::CREATE_DESCRIPTION,
+      RecordingStudioIdentity::McpCopy::UPDATE_DESCRIPTION,
+      RecordingStudioIdentity::McpCopy::CurrentCopy::SHOW_CURRENT_DESCRIPTION,
+      RecordingStudioIdentity::McpCopy::CurrentCopy::UPDATE_CURRENT_DESCRIPTION,
+      RecordingStudioIdentity::Api::ImageActionCopy::SET_IMAGE_DESCRIPTION,
+      RecordingStudioIdentity::Api::ImageActionCopy::CREATE_UPLOAD_DESCRIPTION,
+      RecordingStudioIdentity::Api::ImageActionCopy::REMOVE_IMAGE_DESCRIPTION,
+      RecordingStudioIdentity::Api::ImageActionCopy::IDENTITY_JSON,
+      RecordingStudioIdentity::Api::ImageActionCopy::SIGNED_BLOB_ID,
+      RecordingStudioIdentity::Api::ImageActionCopy::CREATE_UPLOAD_SUMMARY
+    ]
+    strings.each do |text|
+      remainder = allowed.reduce(text) { |memo, name| memo.gsub(name, "") }
+      refute_match(/\bidentity\b/i, remainder, text)
+      refute_match(/\bprofile\b/i, remainder, text)
+    end
   end
 
   def test_create_tool_does_not_bypass_identity_create
