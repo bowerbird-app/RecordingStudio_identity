@@ -309,17 +309,17 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     stored_remove = RecordingStudioApi.capability_action(:identity_remove_image).openapi
 
     assert_equal "Set image", stored_set[:title]
-    assert_equal "Store or replace the one picture on this record.", stored_set[:summary]
+    assert_equal "Store or replace the one picture on this workspace.", stored_set[:summary]
     assert_equal "The recording id. Create, list, and show return it as id.",
                  stored_set[:parameters].first[:description]
     assert_includes stored_set.dig(:responses, :"200", :description), "image_url is the picture URL"
     assert_equal "Set image", set_image[:title]
-    assert_equal "Store or replace the one picture on this record.", set_image[:summary]
-    assert_includes set_image[:description], "Call create_upload on this record first."
+    assert_equal "Store or replace the one picture on this workspace.", set_image[:summary]
+    assert_includes set_image[:description], "Call create_upload on this workspace first."
     assert_includes set_image[:description], "PUT the file bytes to upload.url with upload.headers"
     assert_includes set_image[:description], "image/*"
     assert_includes set_image[:description], "10 MB"
-    assert_includes set_image[:description], "trashed record is rejected"
+    assert_includes set_image[:description], "trashed workspace is rejected"
     refute_includes set_image[:title], "Identity"
     refute_includes set_image[:summary], "Identity -"
     assert_equal ["Identity"], set_image[:tags]
@@ -330,15 +330,15 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     refute_equal "Resource identifier.", id_param["description"]
 
     blob = set_image.dig(:requestBody, :content, "application/json", :schema, :properties, "signed_blob_id")
-    assert_includes blob[:description], "create_upload on this record"
+    assert_includes blob[:description], "create_upload on this workspace"
     assert_includes set_image.dig(:responses, "200", "description"), "image_url is the picture URL"
     assert_equal({ "type" => "string", "nullable" => true }, response_property(set_image, "image_url"))
     assert_equal({ "type" => "string", "nullable" => true }, response_property(remove_image, "image_url"))
 
     assert_equal "Remove image", stored_remove[:title]
-    assert_equal "Remove the picture from this record.", stored_remove[:summary]
+    assert_equal "Remove the picture from this workspace.", stored_remove[:summary]
     assert_equal "Remove image", remove_image[:title]
-    assert_equal "Remove the picture from this record.", remove_image[:summary]
+    assert_equal "Remove the picture from this workspace.", remove_image[:summary]
     assert_includes remove_image[:description], "changes nothing"
     assert_includes remove_image[:description], "already trashed"
     refute_includes remove_image[:title], "Identity"
@@ -347,7 +347,7 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     identity_group = document[:"x-tagGroups"].find { |group| group[:name] == "Workspace" }
     assert_includes identity_group[:tags], "Identity"
     identity_tag = document[:tags].find { |tag| tag[:name] == "Identity" }
-    assert_equal "A public profile for a person, company, brand, or organisation. The id is the recording id.",
+    assert_equal "A public workspace for a person, company, brand, or organisation. The id is the recording id.",
                  identity_tag[:description]
     registration = RecordingStudioApi.recordable_registration_for("RecordingStudioIdentity::Identity")
     assert_equal ["Workspace"], registration.openapi[:tags]
@@ -356,10 +356,10 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     assert_equal "Show workspace", registration.openapi.dig(:show, :summary)
     assert_equal "Create workspace", registration.openapi.dig(:create, :summary)
     assert_equal "Update workspace", registration.openapi.dig(:update, :summary)
-    assert_includes registration.openapi.dig(:index, :description), "Lists public profiles under a parent."
-    assert_includes registration.openapi.dig(:show, :description), "Returns one record."
-    assert_includes registration.openapi.dig(:create, :description), "Adds a public profile under a parent."
-    assert_includes registration.openapi.dig(:update, :description), "Revises this record."
+    assert_includes registration.openapi.dig(:index, :description), "Lists workspaces under a parent."
+    assert_includes registration.openapi.dig(:show, :description), "Returns one workspace."
+    assert_includes registration.openapi.dig(:create, :description), "Adds a workspace under a parent."
+    assert_includes registration.openapi.dig(:update, :description), "Revises this workspace."
     show = document[:paths]["/recording_studio_api/api/v1/identities/{id}"]["get"]
     assert_equal "Show workspace", show[:summary]
     assert_includes show[:description], "image_url is the picture URL"
@@ -372,9 +372,9 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
       type: "RecordingStudioIdentity::Identity"
     )
     assert_equal "Upload workspace picture", stored_upload[:title]
-    assert_equal "Prepare an upload for this record's picture.", stored_upload[:summary]
+    assert_equal "Prepare an upload for this workspace's picture.", stored_upload[:summary]
     assert_equal "Upload workspace picture", upload[:title]
-    assert_equal "Prepare an upload for this record's picture.", upload[:summary]
+    assert_equal "Prepare an upload for this workspace's picture.", upload[:summary]
     assert_includes upload[:description], "The path id is the recording id"
     assert_includes upload[:description], "filename, byte_size, checksum, and content_type"
     assert_includes upload[:description], "MD5, Base64-encoded"

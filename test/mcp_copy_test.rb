@@ -31,12 +31,12 @@ class McpCopyTest < Minitest::Test
     assert_equal "Show workspace", RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:show).fetch(:title)
     assert_equal "Create workspace", create.fetch(:title)
     assert_equal "Update workspace", update.fetch(:title)
-    assert_equal "The public profiles under that parent.",
+    assert_equal "The workspaces under that parent.",
                  RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:list).fetch(:output)
-    assert_equal "The record for that id.", RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:show).fetch(:output)
-    assert_equal "The created record.", create.fetch(:output)
-    assert_equal "The record after the change.", update.fetch(:output)
-    assert_equal "Display name for this record.", create.fetch(:input).fetch("name").fetch(:description)
+    assert_equal "The workspace for that id.", RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:show).fetch(:output)
+    assert_equal "The created workspace.", create.fetch(:output)
+    assert_equal "The workspace after the change.", update.fetch(:output)
+    assert_equal "Display name for this workspace.", create.fetch(:input).fetch("name").fetch(:description)
     assert_equal %w[description kind name website_url], update.fetch(:input).keys.sort
     assert_includes update.fetch(:description), "configured category"
     refute_includes update.fetch(:description), "cannot change"
@@ -71,8 +71,8 @@ class McpCopyTest < Minitest::Test
     assert_includes update.fetch(:description), "configured category"
     refute_includes update.fetch(:description), "cannot change"
     assert_includes update.fetch(:description), "at the root"
-    assert_equal "The public profile on this root.", show.fetch(:output)
-    assert_equal "The record after the change.", update.fetch(:output)
+    assert_equal "The workspace on this root.", show.fetch(:output)
+    assert_equal "The workspace after the change.", update.fetch(:output)
     refute_includes show.fetch(:description), "Access"
     refute_includes update.fetch(:description), "Access"
   end
@@ -108,20 +108,20 @@ class McpCopyTest < Minitest::Test
     assert_includes openapi_set, RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
     assert_includes openapi_remove, RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
     assert_equal(
-      "The picture is the one Attachable image on this record, stored under the name image. " \
+      "The picture is the one Attachable image on this workspace, stored under the name image. " \
       "Use this to store the first picture or replace the current one. " \
-      "Call create_upload on this record first. " \
+      "Call create_upload on this workspace first. " \
       "It returns signed_blob_id, upload.url, and upload.headers. " \
       "PUT the file bytes to upload.url with upload.headers, then pass signed_blob_id here. " \
       "A signed id from another recording or another actor is rejected. " \
-      "Needs edit access. A trashed record is rejected. " \
-      "Allowed files are image types (image/*), up to 10 MB. This record holds one picture. " \
+      "Needs edit access. A trashed workspace is rejected. " \
+      "Allowed files are image types (image/*), up to 10 MB. This workspace holds one picture. " \
       "Replacing revises that attachment recording and restores it when it was trashed.",
       openapi_set
     )
     assert_equal(
-      "Removes the picture from this record. The name, kind, description, and website URL stay. " \
-      "Needs edit access. A trashed record is rejected. " \
+      "Removes the picture from this workspace. The name, kind, description, and website URL stay. " \
+      "Needs edit access. A trashed workspace is rejected. " \
       "If there is no picture, or that picture is already trashed, the call succeeds and changes nothing. " \
       "Otherwise the attachment is trashed. This API does not restore it. " \
       "A later set image revises that same attachment.",
@@ -159,6 +159,7 @@ class McpCopyTest < Minitest::Test
     strings.each do |text|
       remainder = allowed.reduce(text) { |memo, name| memo.gsub(name, "") }
       refute_match(/\bidentity\b/i, remainder, text)
+      refute_match(/\bprofile\b/i, remainder, text)
     end
   end
 
