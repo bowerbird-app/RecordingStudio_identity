@@ -10,11 +10,11 @@ Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
 ### Changed
 
-- OpenAPI and MCP docs titles for list, show, create, and update say workspace. The Workspace tag description and the `create_upload` summary do too. Tool names, the public type name, and long descriptions are unchanged.
+- OpenAPI and MCP docs titles for list, show, create, and update say workspace. Visible descriptions talk about a public profile or this record, not identity. Tool names, the public type name, and the OpenAPI tag name Identity are unchanged.
 
 ### Upgrade notes
 
-Pin `v0.14.2`. There is no migration. Docs that showed Identity in those titles now show workspace. Hosts that matched the old titles in snapshots should update them.
+Pin `v0.14.2`. There is no migration. Docs that showed Identity in those titles now show workspace. Snapshot tests that matched the old titles or identity wording in descriptions need those strings updated.
 
 Compare [v0.14.1...v0.14.2](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.14.1...v0.14.2).
 

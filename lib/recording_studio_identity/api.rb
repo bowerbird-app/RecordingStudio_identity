@@ -78,7 +78,7 @@ module RecordingStudioIdentity
     def tag_docs
       {
         group: "Workspace",
-        description: "A public workspace for a person, company, brand, or organisation. The id is the recording id."
+        description: "A public profile for a person, company, brand, or organisation. The id is the recording id."
       }
     end
 
@@ -101,25 +101,25 @@ module RecordingStudioIdentity
 
     def index_docs
       docs("List workspaces",
-           "Lists identities under a parent. Needs Accessible view on that parent. Pass parent_id. " \
+           "Lists public profiles under a parent. Needs Accessible view on that parent. Pass parent_id. " \
            "Paginate with limit and pagination_token.")
     end
 
     def show_docs
       docs("Show workspace",
-           "Returns one identity. Needs Accessible view on it. Identities outside this workspace are not found. " \
+           "Returns one record. Needs Accessible view on it. Records outside this workspace are not found. " \
            "image_url is the picture URL, or null when there is no picture or that picture is trashed.")
     end
 
     def create_docs
       docs("Create workspace",
-           "Adds an identity under a parent. Needs Accessible edit on that parent. kind must be a " \
+           "Adds a public profile under a parent. Needs Accessible edit on that parent. kind must be a " \
            "configured category. name is required. description and website_url are optional.")
     end
 
     def update_docs
       docs("Update workspace",
-           "Revises an identity. Needs Accessible edit on it. name, description, website_url, and kind may " \
+           "Revises this record. Needs Accessible edit on it. name, description, website_url, and kind may " \
            "change. A new kind must be a configured category. The stored kind can stay when that category was removed.")
     end
 
