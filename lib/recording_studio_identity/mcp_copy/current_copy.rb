@@ -21,13 +21,13 @@ module RecordingStudioIdentity
 
       CURRENT_COPY = {
         show_current_identity: {
-          title: "Show the current identity",
+          title: "Show the current workspace",
           description: SHOW_CURRENT_DESCRIPTION,
           input: {},
           output: "The identity on this root."
         },
         update_current_identity: {
-          title: "Update the current identity",
+          title: "Update the current workspace",
           description: UPDATE_CURRENT_DESCRIPTION,
           input: Copy::UPDATE_INPUTS,
           output: "The identity after the change."

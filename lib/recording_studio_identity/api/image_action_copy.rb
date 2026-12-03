@@ -91,7 +91,7 @@ module RecordingStudioIdentity
         RecordingStudioAttachable::Api.override_openapi(
           type: TYPE,
           action: :create_upload,
-          title: "Upload identity picture",
+          title: "Upload workspace picture",
           summary: CREATE_UPLOAD_SUMMARY,
           description: CREATE_UPLOAD_DESCRIPTION
         )

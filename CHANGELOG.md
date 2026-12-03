@@ -6,6 +6,18 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
+## [0.14.1] - 2026-12-03
+
+### Changed
+
+- OpenAPI and MCP docs put identity tools in the Workspace group. The type tag, tag group, `create_upload` title, and current-identity tool titles now say Workspace. Tool names, classes, and `current_identity_tag` are unchanged. The default `current_identity_tag` is Workspace so current-root tools sit in that same group. Public and operations share that tag.
+
+### Upgrade notes
+
+Pin `v0.14.1`. There is no migration. Docs sidebars that grouped these tools under Identity now show Workspace. Set `config.current_identity_tag` when the current-root tools should sit in another group.
+
+Compare [v0.14.0...v0.14.1](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.14.0...v0.14.1).
+
 ## [0.14.0] - 2026-12-01
 
 ### Changed
