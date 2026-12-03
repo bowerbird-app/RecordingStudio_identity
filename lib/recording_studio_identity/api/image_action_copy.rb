@@ -41,7 +41,7 @@ module RecordingStudioIdentity
         "Replacing revises that attachment recording and restores it when it was trashed."
       ].join(" ")
 
-      CREATE_UPLOAD_SUMMARY = "Prepare an upload for this identity's picture."
+      CREATE_UPLOAD_SUMMARY = "Prepare an upload for this workspace's picture."
 
       CREATE_UPLOAD_DESCRIPTION = [
         "Prepares a direct upload for this identity's one picture. This step does not attach the file.",

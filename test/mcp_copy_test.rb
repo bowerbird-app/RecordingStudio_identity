@@ -27,6 +27,10 @@ class McpCopyTest < Minitest::Test
     update = RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:update)
     create = RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:create)
 
+    assert_equal "List workspaces", RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:list).fetch(:title)
+    assert_equal "Show workspace", RecordingStudioIdentity::McpCopy::CRUD_COPY.fetch(:show).fetch(:title)
+    assert_equal "Create workspace", create.fetch(:title)
+    assert_equal "Update workspace", update.fetch(:title)
     assert_equal %w[description kind name website_url], update.fetch(:input).keys.sort
     assert_includes update.fetch(:description), "configured category"
     refute_includes update.fetch(:description), "cannot change"

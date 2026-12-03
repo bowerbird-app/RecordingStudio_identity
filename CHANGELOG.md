@@ -6,6 +6,18 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
+## [0.14.2] - 2026-12-03
+
+### Changed
+
+- OpenAPI and MCP docs titles for list, show, create, and update say workspace. The Workspace tag description and the `create_upload` summary do too. Tool names, the public type name, and long descriptions are unchanged.
+
+### Upgrade notes
+
+Pin `v0.14.2`. There is no migration. Docs that showed Identity in those titles now show workspace. Hosts that matched the old titles in snapshots should update them.
+
+Compare [v0.14.1...v0.14.2](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.14.1...v0.14.2).
+
 ## [0.14.1] - 2026-12-03
 
 ### Changed

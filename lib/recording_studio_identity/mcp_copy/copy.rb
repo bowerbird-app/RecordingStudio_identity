@@ -74,25 +74,25 @@ module RecordingStudioIdentity
 
       CRUD_COPY = {
         list: {
-          title: "List identities",
+          title: "List workspaces",
           description: LIST_DESCRIPTION,
           input: {},
           output: "The identities under that parent."
         },
         show: {
-          title: "Show identity",
+          title: "Show workspace",
           description: SHOW_DESCRIPTION,
           input: {},
           output: "The identity for that id."
         },
         create: {
-          title: "Create identity",
+          title: "Create workspace",
           description: CREATE_DESCRIPTION,
           input: CREATE_INPUTS,
           output: "The created identity."
         },
         update: {
-          title: "Update identity",
+          title: "Update workspace",
           description: UPDATE_DESCRIPTION,
           input: UPDATE_INPUTS,
           output: "The identity after the change."

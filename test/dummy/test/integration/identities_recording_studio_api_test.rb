@@ -347,12 +347,17 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     identity_group = document[:"x-tagGroups"].find { |group| group[:name] == "Workspace" }
     assert_includes identity_group[:tags], "Identity"
     identity_tag = document[:tags].find { |tag| tag[:name] == "Identity" }
-    assert_equal "A public identity for a person, company, brand, or organisation. The id is the recording id.",
+    assert_equal "A public workspace for a person, company, brand, or organisation. The id is the recording id.",
                  identity_tag[:description]
     registration = RecordingStudioApi.recordable_registration_for("RecordingStudioIdentity::Identity")
     assert_equal ["Workspace"], registration.openapi[:tags]
     assert_equal "Workspace", registration.openapi.dig(:tag, :group)
+    assert_equal "List workspaces", registration.openapi.dig(:index, :summary)
+    assert_equal "Show workspace", registration.openapi.dig(:show, :summary)
+    assert_equal "Create workspace", registration.openapi.dig(:create, :summary)
+    assert_equal "Update workspace", registration.openapi.dig(:update, :summary)
     show = document[:paths]["/recording_studio_api/api/v1/identities/{id}"]["get"]
+    assert_equal "Show workspace", show[:summary]
     assert_includes show[:description], "image_url is the picture URL"
     assert_equal({ "type" => "string", "nullable" => true }, response_property(show, "image_url"))
     refute_includes registration.writable_attributes, "image_url"
@@ -363,9 +368,9 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
       type: "RecordingStudioIdentity::Identity"
     )
     assert_equal "Upload workspace picture", stored_upload[:title]
-    assert_equal "Prepare an upload for this identity's picture.", stored_upload[:summary]
+    assert_equal "Prepare an upload for this workspace's picture.", stored_upload[:summary]
     assert_equal "Upload workspace picture", upload[:title]
-    assert_equal "Prepare an upload for this identity's picture.", upload[:summary]
+    assert_equal "Prepare an upload for this workspace's picture.", upload[:summary]
     assert_includes upload[:description], "The path id is the identity recording id"
     assert_includes upload[:description], "filename, byte_size, checksum, and content_type"
     assert_includes upload[:description], "MD5, Base64-encoded"
