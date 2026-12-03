@@ -158,11 +158,11 @@ When Recording Studio API is loaded, this gem registers `RecordingStudioIdentity
 
 `show_current_identity` and `update_current_identity` read and update the one identity on the root this API client is signed in to. They take no `id` and no `parent_id`. A root with no identity is an error. A root that allows many identities is an error. Use `show_identity` or `update_identity` and pass an id for that root. Update takes `name`, `kind`, `description`, and `website_url` at the root of the input. A new kind must be a configured category. The stored kind can stay when that category was removed. `McpCopy.tool_names` includes both names.
 
-Recording Studio MCP has no per-tool tag on a named operation. These two tools are endpoints, and MCP groups an endpoint by its OpenAPI tags. The default tag is `Identity`. Set `current_identity_tag` before docs are rendered when a host wants another group, for example Workspace:
+Recording Studio MCP has no per-tool tag on a named operation. These two tools are endpoints, and MCP groups an endpoint by its OpenAPI tags. Identity type docs and the current-root tools share the Workspace group. Set `current_identity_tag` before docs are rendered when a host wants the current-root tools in another group:
 
 ```ruby
 RecordingStudioIdentity.configure do |config|
-  config.current_identity_tag = "Workspace"
+  config.current_identity_tag = "Press"
 end
 ```
 

@@ -116,9 +116,9 @@ class ConfigurationTest < Minitest::Test
     assert_equal original, @configuration.categories.map(&:key)
   end
 
-  def test_current_identity_tag_defaults_to_identity_and_rejects_blank
-    assert_equal "Identity", @configuration.current_identity_tag
-    assert_equal "Identity", @configuration.to_h.fetch(:current_identity_tag)
+  def test_current_identity_tag_defaults_to_workspace_and_rejects_blank
+    assert_equal "Workspace", @configuration.current_identity_tag
+    assert_equal "Workspace", @configuration.to_h.fetch(:current_identity_tag)
 
     @configuration.current_identity_tag = " Workspace "
     assert_equal "Workspace", @configuration.current_identity_tag

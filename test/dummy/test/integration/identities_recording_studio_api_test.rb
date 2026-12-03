@@ -301,7 +301,7 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     assert_equal RecordingStudioIdentity::Identity::CREATE_FIELDS, RecordingStudioIdentity::Api::FIELDS
   end
 
-  test "identity image docs name the upload, the recording id, and the Identity tag" do
+  test "identity image docs name the upload, the recording id, and the Workspace group" do
     document = RecordingStudioApi::Services::OpenapiDocument.call
     set_image = image_operation(document, "identity_set_image")
     remove_image = image_operation(document, "identity_remove_image")
@@ -344,14 +344,14 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     refute_includes remove_image[:title], "Identity"
     refute_includes remove_image[:summary], "Identity -"
 
-    identity_group = document[:"x-tagGroups"].find { |group| group[:name] == "Identity" }
+    identity_group = document[:"x-tagGroups"].find { |group| group[:name] == "Workspace" }
     assert_includes identity_group[:tags], "Identity"
     identity_tag = document[:tags].find { |tag| tag[:name] == "Identity" }
     assert_equal "A public identity for a person, company, brand, or organisation. The id is the recording id.",
                  identity_tag[:description]
     registration = RecordingStudioApi.recordable_registration_for("RecordingStudioIdentity::Identity")
-    assert_equal ["Identity"], registration.openapi[:tags]
-    assert_equal "Identity", registration.openapi.dig(:tag, :group)
+    assert_equal ["Workspace"], registration.openapi[:tags]
+    assert_equal "Workspace", registration.openapi.dig(:tag, :group)
     show = document[:paths]["/recording_studio_api/api/v1/identities/{id}"]["get"]
     assert_includes show[:description], "image_url is the picture URL"
     assert_equal({ "type" => "string", "nullable" => true }, response_property(show, "image_url"))
@@ -362,9 +362,9 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     stored_upload = RecordingStudioApi.capability_action(:create_upload).openapi_for(
       type: "RecordingStudioIdentity::Identity"
     )
-    assert_equal "Upload identity picture", stored_upload[:title]
+    assert_equal "Upload workspace picture", stored_upload[:title]
     assert_equal "Prepare an upload for this identity's picture.", stored_upload[:summary]
-    assert_equal "Upload identity picture", upload[:title]
+    assert_equal "Upload workspace picture", upload[:title]
     assert_equal "Prepare an upload for this identity's picture.", upload[:summary]
     assert_includes upload[:description], "The path id is the identity recording id"
     assert_includes upload[:description], "filename, byte_size, checksum, and content_type"

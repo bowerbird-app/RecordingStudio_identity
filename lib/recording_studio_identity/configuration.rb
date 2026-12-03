@@ -14,7 +14,7 @@ module RecordingStudioIdentity
       @layout = nil
       @allow_return_to = nil
       @image_view_policy = nil
-      @current_identity_tag = "Identity"
+      @current_identity_tag = "Workspace"
     end
 
     def current_identity_tag=(value)

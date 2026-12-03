@@ -103,26 +103,26 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
       assert_equal :patch, update.http_verb
       assert_equal "current_identity", show.path
       assert_equal "current_identity", update.path
-      assert_equal ["Identity"], show.openapi_tags
+      assert_equal ["Workspace"], show.openapi_tags
     end
   end
 
   test "current identity docs tag follows the host setting" do
     configuration = RecordingStudioIdentity.configuration
     previous = configuration.current_identity_tag
-    configuration.current_identity_tag = "Workspace"
+    configuration.current_identity_tag = "Press"
     surface = RecordingStudioMcp::ToolSurface.for(api: :public)
 
     %w[show_current_identity update_current_identity].each do |name|
       endpoint = RecordingStudioApi.registered_endpoint(name, api: :public)
       entry = surface.tool_entries.find { |item| item.definition[:name] == name }
 
-      assert_equal ["Workspace"], endpoint.openapi_tags
-      assert_equal ["Workspace"], RecordingStudioMcp::ToolDocs.tags_for_entry(entry, api: :public)
+      assert_equal ["Press"], endpoint.openapi_tags
+      assert_equal ["Press"], RecordingStudioMcp::ToolDocs.tags_for_entry(entry, api: :public)
     end
 
     identity = surface.tool_entries.find { |item| item.definition[:name] == "show_identity" }
-    assert_equal ["Identity"], RecordingStudioMcp::ToolDocs.tags_for_entry(identity, api: :public)
+    assert_equal ["Workspace"], RecordingStudioMcp::ToolDocs.tags_for_entry(identity, api: :public)
   ensure
     configuration.current_identity_tag = previous
   end
