@@ -383,6 +383,8 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     assert_includes upload[:description], "10 MB"
     assert_includes upload[:description], "5 minutes"
     assert_includes upload[:description], "same actor"
+    assert_includes upload[:description], "workspace_set_image"
+    refute_includes upload[:description], "then call identity_set_image"
     refute_includes upload[:title], "Identity"
     assert_equal ["Identity"], upload[:tags]
     upload_id = upload[:parameters].find { |param| param["name"] == "id" }

@@ -6,12 +6,12 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
   FROZEN_TOOL_NAMES = %w[
     create_identity
     identity_remove_image
-    identity_set_image
     list_identities
     show_current_identity
     show_identity
     update_current_identity
     update_identity
+    workspace_set_image
   ].freeze
 
   setup do
@@ -31,6 +31,7 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
     names = RecordingStudioIdentity::McpCopy.tool_names
 
     assert_equal FROZEN_TOOL_NAMES, names.sort
+    refute_includes names, "identity_set_image"
     refute_includes names, "create_upload"
 
     public_server = RecordingStudioMcp.configuration.servers.fetch("public")

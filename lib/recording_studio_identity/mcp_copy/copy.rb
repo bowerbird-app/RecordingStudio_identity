@@ -8,7 +8,7 @@ module RecordingStudioIdentity
         "company, brand, or organisation. Pass that parent's recording id as parent_id. " \
         "It can live under the workspace, or under the press center. " \
         "Create it before you set its picture. Prepare the file with create_upload, then call " \
-        "identity_set_image. A one-slot parent (allow: :one, for example a press center) " \
+        "workspace_set_image. A one-slot parent (allow: :one, for example a press center) " \
         "that already has one rejects a second create. A parent that allows many (allow: :many, " \
         "for example Agency or Project) can hold several."
 

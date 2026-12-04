@@ -50,7 +50,7 @@ module RecordingStudioIdentity
         "checksum is the file's MD5, Base64-encoded.",
         "content_type must be an image type (image/*). byte_size must be at most 10 MB.",
         "Returns signed_blob_id, upload.url, upload.headers, and expires_at.",
-        "PUT the file bytes to upload.url with upload.headers, then call identity_set_image with signed_blob_id.",
+        "PUT the file bytes to upload.url with upload.headers, then call workspace_set_image with signed_blob_id.",
         "The upload URL and the signed id expire. The default lifetime is 5 minutes.",
         "The signed id only works for this workspace and the same actor.",
         "Needs edit access."
