@@ -6,6 +6,18 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
+## [0.14.3] - 2026-12-04
+
+### Changed
+
+- The MCP tool that stores the workspace picture is `workspace_set_image`. It still calls the API action `identity_set_image`. `identity_create_upload` is unchanged.
+
+### Upgrade notes
+
+Pin `v0.14.3`. There is no migration. MCP clients and host include lists that named `identity_set_image` should use `workspace_set_image`, or keep `RecordingStudioIdentity::McpCopy.tool_names`. JSON still posts to `/identities/:id/actions/identity_set_image`.
+
+Compare [v0.14.2...v0.14.3](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.14.2...v0.14.3).
+
 ## [0.14.2] - 2026-12-03
 
 ### Changed

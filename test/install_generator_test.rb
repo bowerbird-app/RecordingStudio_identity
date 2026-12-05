@@ -143,6 +143,7 @@ class InstallGeneratorTest < Minitest::Test
     assert_includes install_guide, "auth, layout, and current actor integration"
     assert_includes install_guide, "recording_studio_recordable"
     assert_includes install_guide, "Recording Studio API"
+    assert_includes install_guide, "workspace_set_image"
     refute_includes install_guide, "RecordingStudio v3"
   end
 

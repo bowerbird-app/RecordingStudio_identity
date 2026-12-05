@@ -26,7 +26,7 @@ module RecordingStudioIdentity
       update: "update_identity",
       show_current_identity: "show_current_identity",
       update_current_identity: "update_current_identity",
-      identity_set_image: "identity_set_image",
+      identity_set_image: "workspace_set_image",
       identity_remove_image: "identity_remove_image"
     }.freeze
 

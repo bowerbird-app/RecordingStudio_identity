@@ -6,18 +6,20 @@ class McpCopyTest < Minitest::Test
   FROZEN_TOOL_NAMES = %w[
     create_identity
     identity_remove_image
-    identity_set_image
     list_identities
     show_current_identity
     show_identity
     update_current_identity
     update_identity
+    workspace_set_image
   ].freeze
 
   def test_tool_names_are_the_named_identity_set
     names = RecordingStudioIdentity::McpCopy.tool_names
 
     assert_equal FROZEN_TOOL_NAMES, names.sort
+    assert_equal "workspace_set_image", RecordingStudioIdentity::McpCopy.tool_name(:identity_set_image)
+    refute_includes names, "identity_set_image"
     refute_includes names, "create_upload"
     refute_includes names, "delete_identity"
     refute_includes names, "destroy_identity"
@@ -55,6 +57,7 @@ class McpCopyTest < Minitest::Test
     assert_includes RecordingStudioIdentity::McpCopy::TYPE_DESCRIPTION, "for example a press center"
     refute_includes RecordingStudioIdentity::McpCopy::TYPE_DESCRIPTION, "or workspace"
     assert_includes RecordingStudioIdentity::McpCopy::TYPE_DESCRIPTION, "allow: :many"
+    assert_includes RecordingStudioIdentity::McpCopy::TYPE_DESCRIPTION, "workspace_set_image"
   end
 
   def test_current_identity_copy_takes_no_id_and_accepts_kind
@@ -134,12 +137,12 @@ class McpCopyTest < Minitest::Test
       create_identity
       identity_create_upload
       identity_remove_image
-      identity_set_image
       list_identities
       show_current_identity
       show_identity
       update_current_identity
       update_identity
+      workspace_set_image
     ]
     strings = [
       RecordingStudioIdentity::McpCopy::TYPE_DESCRIPTION,
