@@ -22,14 +22,14 @@ class McpCurrentIdentityTest < ActionDispatch::IntegrationTest
     other = RecordingStudioIdentity.create(@other, actor: @owner, kind: "brand", name: "Other Brand")
     recordable_id = identity.recordable_id
 
-    shown = call_tool("show_current_identity")
+    shown = call_tool("show_current_workspace")
 
     refute shown.dig("result", "isError"), shown.to_json
     assert_equal identity.id, shown.dig("result", "structuredContent", "id")
     assert_equal "Ada", shown.dig("result", "structuredContent", "name")
     assert_equal "person", shown.dig("result", "structuredContent", "kind")
 
-    updated = call_tool("update_current_identity", name: "Ada Lovelace", description: "Mathematician")
+    updated = call_tool("update_current_workspace", name: "Ada Lovelace", description: "Mathematician")
 
     refute updated.dig("result", "isError"), updated.to_json
     assert_equal identity.id, updated.dig("result", "structuredContent", "id")
@@ -42,7 +42,7 @@ class McpCurrentIdentityTest < ActionDispatch::IntegrationTest
     assert_equal "Other Brand", other.reload.recordable.name
 
     again = identity.recordable_id
-    repeat = call_tool("update_current_identity", name: "Ada Lovelace", description: "Mathematician")
+    repeat = call_tool("update_current_workspace", name: "Ada Lovelace", description: "Mathematician")
 
     refute repeat.dig("result", "isError"), repeat.to_json
     assert_equal again, identity.reload.recordable_id
@@ -52,19 +52,19 @@ class McpCurrentIdentityTest < ActionDispatch::IntegrationTest
     identity = RecordingStudioIdentity.create(@workspace, actor: @owner, kind: "person", name: "Ada")
     other = RecordingStudioIdentity.create(@other, actor: @owner, kind: "brand", name: "Other Brand")
 
-    shown = call_tool("show_current_identity", id: other.id)
-    updated = call_tool("update_current_identity", id: other.id, name: "Hijack")
+    shown = call_tool("show_current_workspace", id: other.id)
+    updated = call_tool("update_current_workspace", id: other.id, name: "Hijack")
 
     assert_equal true, shown.dig("result", "isError"), shown.to_json
     assert_equal true, updated.dig("result", "isError"), updated.to_json
     assert_equal "Ada", identity.reload.recordable.name
     assert_equal "Other Brand", other.reload.recordable.name
-    assert_equal identity.id, call_tool("show_current_identity").dig("result", "structuredContent", "id")
+    assert_equal identity.id, call_tool("show_current_workspace").dig("result", "structuredContent", "id")
   end
 
   test "a root with no identity is an error" do
-    shown = call_tool("show_current_identity")
-    updated = call_tool("update_current_identity", name: "Guess")
+    shown = call_tool("show_current_workspace")
+    updated = call_tool("update_current_workspace", name: "Guess")
 
     assert_equal true, shown.dig("result", "isError"), shown.to_json
     assert_includes shown.dig("result", "content", 0, "text").to_s, "no identity"
@@ -80,8 +80,8 @@ class McpCurrentIdentityTest < ActionDispatch::IntegrationTest
     access = grant!(agency, @editor, :edit)
     @token, = token_for(access)
 
-    shown = call_tool("show_current_identity")
-    updated = call_tool("update_current_identity", name: "Guess")
+    shown = call_tool("show_current_workspace")
+    updated = call_tool("update_current_workspace", name: "Guess")
 
     assert_equal true, shown.dig("result", "isError"), shown.to_json
     assert_includes shown.dig("result", "content", 0, "text").to_s, "allows many identities"
@@ -96,7 +96,7 @@ class McpCurrentIdentityTest < ActionDispatch::IntegrationTest
     recordable_id = identity.recordable_id
     events = RecordingStudio::Event.where(recording_id: identity.id).count
 
-    updated = call_tool("update_current_identity", kind: "brand")
+    updated = call_tool("update_current_workspace", kind: "brand")
 
     refute updated.dig("result", "isError"), updated.to_json
     assert_equal identity.id, updated.dig("result", "structuredContent", "id")
@@ -107,14 +107,14 @@ class McpCurrentIdentityTest < ActionDispatch::IntegrationTest
     assert_not_equal recordable_id, identity.recordable_id
     assert_equal events + 1, RecordingStudio::Event.where(recording_id: identity.id).count
 
-    rejected = call_tool("update_current_identity", kind: "mascot")
+    rejected = call_tool("update_current_workspace", kind: "mascot")
 
     assert_equal true, rejected.dig("result", "isError"), rejected.to_json
     assert_includes rejected.dig("result", "content", 0, "text").to_s, "not a configured identity category"
     assert_equal "brand", identity.reload.recordable.kind
 
     with_categories(company: { label: "Company" }) do
-      kept = call_tool("update_current_identity", kind: "brand", name: "Ada Brand")
+      kept = call_tool("update_current_workspace", kind: "brand", name: "Ada Brand")
 
       refute kept.dig("result", "isError"), kept.to_json
       assert_equal "brand", kept.dig("result", "structuredContent", "kind")

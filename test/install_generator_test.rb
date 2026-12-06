@@ -144,6 +144,8 @@ class InstallGeneratorTest < Minitest::Test
     assert_includes install_guide, "recording_studio_recordable"
     assert_includes install_guide, "Recording Studio API"
     assert_includes install_guide, "workspace_set_image"
+    assert_includes install_guide, "list_workspaces"
+    assert_includes install_guide, "show_current_workspace"
     refute_includes install_guide, "RecordingStudio v3"
   end
 

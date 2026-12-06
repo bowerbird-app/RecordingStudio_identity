@@ -20,14 +20,14 @@ module RecordingStudioIdentity
     ACTIONS = %i[identity_set_image identity_remove_image].freeze
     CURRENT = %i[show_current_identity update_current_identity].freeze
     TOOL_NAMES = {
-      list: "list_identities",
-      show: "show_identity",
-      create: "create_identity",
-      update: "update_identity",
-      show_current_identity: "show_current_identity",
-      update_current_identity: "update_current_identity",
+      list: "list_workspaces",
+      show: "show_workspace",
+      create: "create_workspace",
+      update: "update_workspace",
+      show_current_identity: "show_current_workspace",
+      update_current_identity: "update_current_workspace",
       identity_set_image: "workspace_set_image",
-      identity_remove_image: "identity_remove_image"
+      identity_remove_image: "workspace_remove_image"
     }.freeze
 
     module_function

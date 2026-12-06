@@ -16,9 +16,9 @@ class McpCreateIdentityTest < ActionDispatch::IntegrationTest
 
   teardown { Current.actor = @previous_actor }
 
-  test "a second create_identity on a one-slot parent is refused" do
+  test "a second create_workspace on a one-slot parent is refused" do
     first = call_tool(
-      "create_identity",
+      "create_workspace",
       parent_id: @workspace.id,
       kind: "person",
       name: "Ada Lovelace"
@@ -30,7 +30,7 @@ class McpCreateIdentityTest < ActionDispatch::IntegrationTest
     assert_equal first_id, RecordingStudioIdentity.identities(@workspace).sole.id
 
     second = call_tool(
-      "create_identity",
+      "create_workspace",
       parent_id: @workspace.id,
       kind: "brand",
       name: "Other"

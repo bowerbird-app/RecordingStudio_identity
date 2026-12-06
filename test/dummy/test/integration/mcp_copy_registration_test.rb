@@ -4,13 +4,13 @@ require "test_helper"
 
 class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
   FROZEN_TOOL_NAMES = %w[
-    create_identity
-    identity_remove_image
-    list_identities
-    show_current_identity
-    show_identity
-    update_current_identity
-    update_identity
+    create_workspace
+    list_workspaces
+    show_current_workspace
+    show_workspace
+    update_current_workspace
+    update_workspace
+    workspace_remove_image
     workspace_set_image
   ].freeze
 
@@ -32,6 +32,7 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
 
     assert_equal FROZEN_TOOL_NAMES, names.sort
     refute_includes names, "identity_set_image"
+    refute_includes names, "identity_remove_image"
     refute_includes names, "create_upload"
 
     public_server = RecordingStudioMcp.configuration.servers.fetch("public")
@@ -64,14 +65,14 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
       assert_equal copy.fetch(:output), tool.output
     end
 
-    update = RecordingStudioMcp.configuration.tool("update_identity")
-    assert_equal "List workspaces", RecordingStudioMcp.configuration.tool("list_identities").title
-    assert_equal "Show workspace", RecordingStudioMcp.configuration.tool("show_identity").title
-    assert_equal "Create workspace", RecordingStudioMcp.configuration.tool("create_identity").title
+    update = RecordingStudioMcp.configuration.tool("update_workspace")
+    assert_equal "List workspaces", RecordingStudioMcp.configuration.tool("list_workspaces").title
+    assert_equal "Show workspace", RecordingStudioMcp.configuration.tool("show_workspace").title
+    assert_equal "Create workspace", RecordingStudioMcp.configuration.tool("create_workspace").title
     assert_equal "Update workspace", update.title
     assert update.input.key?("kind")
     surface = RecordingStudioMcp::ToolSurface.for(api: :public)
-    entry = surface.tool_entries.find { |item| item.definition[:name] == "update_identity" }
+    entry = surface.tool_entries.find { |item| item.definition[:name] == "update_workspace" }
     kind = entry.definition.dig(:inputSchema, :properties, :kind)
     assert_equal %w[brand company organisation person], Array(kind[:enum]).map(&:to_s).sort
   end
@@ -93,8 +94,10 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
       refute tool.input.key?("parent_id")
     end
 
-    show = RecordingStudioMcp.configuration.tool("show_current_identity")
-    update = RecordingStudioMcp.configuration.tool("update_current_identity")
+    show = RecordingStudioMcp.configuration.tool("show_current_workspace")
+    update = RecordingStudioMcp.configuration.tool("update_current_workspace")
+    assert_equal "Show current workspace", show.title
+    assert_equal "Update current workspace", update.title
     refute show.input.key?("kind")
     assert update.input.key?("kind")
     contract = RecordingStudioApi.registered_endpoint(:update_current_identity, api: :public).input_contract.as_json
@@ -120,13 +123,15 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
 
     %w[show_current_identity update_current_identity].each do |name|
       endpoint = RecordingStudioApi.registered_endpoint(name, api: :public)
+      mcp_name = RecordingStudioIdentity::McpCopy.tool_name(name)
       entry = surface.tool_entries.find { |item| item.definition[:name] == name }
 
+      assert RecordingStudioMcp.configuration.tool(mcp_name), "missing MCP tool #{mcp_name}"
       assert_equal ["Press"], endpoint.openapi_tags
       assert_equal ["Press"], RecordingStudioMcp::ToolDocs.tags_for_entry(entry, api: :public)
     end
 
-    identity = surface.tool_entries.find { |item| item.definition[:name] == "show_identity" }
+    identity = surface.tool_entries.find { |item| item.definition[:name] == "show_workspace" }
     assert_equal ["Workspace"], RecordingStudioMcp::ToolDocs.tags_for_entry(identity, api: :public)
   ensure
     configuration.current_identity_tag = previous
