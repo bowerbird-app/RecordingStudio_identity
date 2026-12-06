@@ -6,6 +6,18 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
+## [0.14.4] - 2026-12-06
+
+### Changed
+
+- MCP tools that named identity now use workspace: `list_workspaces`, `show_workspace`, `create_workspace`, `update_workspace`, `show_current_workspace`, `update_current_workspace`, and `workspace_remove_image`. They still call the same JSON API operations and actions. `identity_create_upload` is unchanged.
+
+### Upgrade notes
+
+Pin `v0.14.4`. There is no migration. MCP clients and host include lists that named `list_identities`, `show_identity`, `create_identity`, `update_identity`, `show_current_identity`, `update_current_identity`, or `identity_remove_image` should use the workspace names, or keep `RecordingStudioIdentity::McpCopy.tool_names`. JSON still uses `/identities`, `identity_set_image`, `identity_remove_image`, `show_current_identity`, and `update_current_identity`.
+
+Compare [v0.14.3...v0.14.4](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.14.3...v0.14.4).
+
 ## [0.14.3] - 2026-12-04
 
 ### Changed

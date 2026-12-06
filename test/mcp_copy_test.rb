@@ -4,13 +4,13 @@ require "test_helper"
 
 class McpCopyTest < Minitest::Test
   FROZEN_TOOL_NAMES = %w[
-    create_identity
-    identity_remove_image
-    list_identities
-    show_current_identity
-    show_identity
-    update_current_identity
-    update_identity
+    create_workspace
+    list_workspaces
+    show_current_workspace
+    show_workspace
+    update_current_workspace
+    update_workspace
+    workspace_remove_image
     workspace_set_image
   ].freeze
 
@@ -19,7 +19,17 @@ class McpCopyTest < Minitest::Test
 
     assert_equal FROZEN_TOOL_NAMES, names.sort
     assert_equal "workspace_set_image", RecordingStudioIdentity::McpCopy.tool_name(:identity_set_image)
+    assert_equal "workspace_remove_image", RecordingStudioIdentity::McpCopy.tool_name(:identity_remove_image)
+    assert_equal "list_workspaces", RecordingStudioIdentity::McpCopy.tool_name(:list)
+    assert_equal "show_workspace", RecordingStudioIdentity::McpCopy.tool_name(:show)
+    assert_equal "create_workspace", RecordingStudioIdentity::McpCopy.tool_name(:create)
+    assert_equal "update_workspace", RecordingStudioIdentity::McpCopy.tool_name(:update)
     refute_includes names, "identity_set_image"
+    refute_includes names, "identity_remove_image"
+    refute_includes names, "list_identities"
+    refute_includes names, "show_identity"
+    refute_includes names, "create_identity"
+    refute_includes names, "update_identity"
     refute_includes names, "create_upload"
     refute_includes names, "delete_identity"
     refute_includes names, "destroy_identity"
@@ -64,8 +74,12 @@ class McpCopyTest < Minitest::Test
     show = RecordingStudioIdentity::McpCopy::CurrentCopy::CURRENT_COPY.fetch(:show_current_identity)
     update = RecordingStudioIdentity::McpCopy::CurrentCopy::CURRENT_COPY.fetch(:update_current_identity)
 
-    assert_equal "show_current_identity", RecordingStudioIdentity::McpCopy.tool_name(:show_current_identity)
-    assert_equal "update_current_identity", RecordingStudioIdentity::McpCopy.tool_name(:update_current_identity)
+    assert_equal "show_current_workspace", RecordingStudioIdentity::McpCopy.tool_name(:show_current_identity)
+    assert_equal "update_current_workspace", RecordingStudioIdentity::McpCopy.tool_name(:update_current_identity)
+    assert_equal "Show current workspace", show.fetch(:title)
+    assert_equal "Update current workspace", update.fetch(:title)
+    refute_includes RecordingStudioIdentity::McpCopy.tool_names, "show_current_identity"
+    refute_includes RecordingStudioIdentity::McpCopy.tool_names, "update_current_identity"
     assert_empty show.fetch(:input)
     assert_equal %w[description kind name website_url], update.fetch(:input).keys.sort
     assert_includes show.fetch(:description), "no id"
@@ -134,14 +148,14 @@ class McpCopyTest < Minitest::Test
 
   def test_visible_copy_keeps_identity_only_in_tool_names
     allowed = %w[
-      create_identity
+      create_workspace
       identity_create_upload
-      identity_remove_image
-      list_identities
-      show_current_identity
-      show_identity
-      update_current_identity
-      update_identity
+      list_workspaces
+      show_current_workspace
+      show_workspace
+      update_current_workspace
+      update_workspace
+      workspace_remove_image
       workspace_set_image
     ]
     strings = [
