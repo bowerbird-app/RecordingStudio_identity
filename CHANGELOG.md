@@ -15,7 +15,7 @@ Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
 ### Upgrade notes
 
-Pin `v0.14.5`. There is no migration. MCP clients that read `show_current_workspace` / `update_current_workspace` descriptions, or the many-workspaces error, see the new wording. MCP clients and host include lists that named `identity_create_upload` should use `workspace_create_upload` on public, or `RecordingStudioIdentity::McpCopy.tool_names(api:)`. JSON still posts to `/identities/:id/actions/create_upload`.
+Pin `v0.14.5`. There is no migration. MCP clients that read `show_current_workspace` / `update_current_workspace` descriptions, or the many-workspaces error, see the new wording. MCP clients and host include lists that named `identity_create_upload` should use `workspace_create_upload` on public, or `RecordingStudioIdentity::McpCopy.tool_names(api:)`. JSON still posts to `/identities/:id/actions/create_upload`. Hosts that build an MCP include list from `McpCopy.tool_names` should pass the API, e.g. `RecordingStudioIdentity::McpCopy.tool_names(api: operations_api)`, because plain `tool_names` (no `api:`) still lists `workspace_create_upload` and an operations host would then include a tool that API doesn't have.
 
 Compare [v0.14.4...v0.14.5](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.14.4...v0.14.5).
 
