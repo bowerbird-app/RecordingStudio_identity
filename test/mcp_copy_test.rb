@@ -172,7 +172,7 @@ class McpCopyTest < Minitest::Test
     inputs = RecordingStudioIdentity::McpCopy::ActionCopy::CREATE_UPLOAD_INPUTS
     attachable = RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload
 
-    %w[filename byte_size checksum content_type].each do |field|
+    %w[filename byte_size checksum content_type rights_confirmed].each do |field|
       assert_includes inputs.keys, field
       assert inputs.fetch(field).fetch(:description).present?
       assert_equal attachable.fetch(field.to_sym).fetch(:description), inputs.fetch(field).fetch(:description)
@@ -188,6 +188,11 @@ class McpCopyTest < Minitest::Test
 
     assert_includes set.fetch(:input).keys, "url"
     assert_includes set.fetch(:input).keys, "signed_blob_id"
+    assert_includes set.fetch(:input).keys, "rights_confirmed"
+    assert_equal(
+      RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload.fetch(:rights_confirmed).fetch(:description),
+      set.fetch(:input).fetch("rights_confirmed").fetch(:description)
+    )
     assert_includes set.fetch(:description), "workspace_create_upload"
     refute_match(/\bCall create_upload first\./, set.fetch(:description))
     assert_includes set.fetch(:description), RecordingStudioIdentity::Api::ImageActionCopy::PUT_THEN_PASS_SIGNED_BLOB
@@ -231,6 +236,7 @@ class McpCopyTest < Minitest::Test
       "Use this to store the first picture or replace the current one. " \
       "Pass signed_blob_id from workspace_create_upload, or pass a public HTTPS url of the picture. " \
       "The url must be public HTTPS. Do not send both. " \
+      "When you send url, send rights_confirmed. That field is Attachable's create_upload rights_confirmed. " \
       "Call workspace_create_upload on this workspace first when you send signed_blob_id. " \
       "It returns signed_blob_id, upload.url, and upload.headers. " \
       "PUT the file bytes to upload.url with upload.headers, then pass signed_blob_id here. " \

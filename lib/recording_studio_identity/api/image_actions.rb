@@ -32,8 +32,8 @@ module RecordingStudioIdentity
 
       def action_options(api, handler, input_contract, openapi)
         {
-          capability: :identity_image, version: "1.0.0", http_verb: :post, required_role: :edit,
-          handler:, input_contract:, openapi:, api:
+          capability: :identity_image, version: handler == SetImage ? "1.1.0" : "1.0.0",
+          http_verb: :post, required_role: :edit, handler:, input_contract:, openapi:, api:
         }
       end
 
@@ -45,6 +45,7 @@ module RecordingStudioIdentity
               context.recording,
               signed_blob_id: context.params[:signed_blob_id],
               url: context.params[:url],
+              rights_confirmed: context.params[:rights_confirmed],
               actor: context.actor
             )
           end

@@ -199,10 +199,10 @@ module RecordingStudioIdentity
       raise
     end
 
-    def set_image(identity, actor:, signed_blob_id: nil, url: nil)
+    def set_image(identity, actor:, signed_blob_id: nil, url: nil, rights_confirmed: nil)
       signed = image_source!(signed_blob_id, url)
       current = live_identity_for_write!(identity, actor)
-      signed ||= blob_id_from_url!(current, actor, url.presence)
+      signed ||= blob_id_from_url!(current, actor, url.presence, rights_confirmed)
       attach_signed_image!(current, signed, actor)
       current
     rescue RecordingStudioAttachable::Authorization::NotAuthorizedError => e
@@ -453,8 +453,10 @@ module RecordingStudioIdentity
       signed
     end
 
-    def blob_id_from_url!(recording, actor, url)
-      RecordingStudioAttachable.fetch_upload(recording: recording, actor: actor, url: url).fetch(:signed_blob_id)
+    def blob_id_from_url!(recording, actor, url, rights_confirmed)
+      RecordingStudioAttachable.fetch_upload(
+        recording: recording, actor: actor, url: url, rights_confirmed: rights_confirmed
+      ).fetch(:signed_blob_id)
     end
 
     def attach_signed_image!(current, signed_blob_id, actor)

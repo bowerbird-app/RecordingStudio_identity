@@ -36,6 +36,7 @@ module RecordingStudioIdentity
         "Use this to store the first picture or replace the current one.",
         "Pass signed_blob_id from workspace_create_upload, or pass a public HTTPS url of the picture.",
         "The url must be public HTTPS. Do not send both.",
+        "When you send url, send rights_confirmed. That field is Attachable's create_upload rights_confirmed.",
         "Call workspace_create_upload on this workspace first when you send signed_blob_id.",
         CREATE_UPLOAD_RETURNS,
         PUT_THEN_PASS_SIGNED_BLOB,
@@ -112,7 +113,8 @@ module RecordingStudioIdentity
           },
           url: {
             type: :string, required: false, allow_blank: true, description: IMAGE_URL
-          }
+          },
+          rights_confirmed: RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload.fetch(:rights_confirmed)
         }
       }.freeze
     end

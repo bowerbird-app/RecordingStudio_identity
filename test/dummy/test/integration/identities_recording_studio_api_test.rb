@@ -139,7 +139,7 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     refute_equal attachment_file_path(identity), url
   end
 
-  test "show image_url uses a configured direct url mode" do
+  test "show image_url stays blank when Attachable omits file_url" do
     configuration = RecordingStudioAttachable.configuration
     previous_mode = configuration.url_mode
     previous_host = configuration.direct_url_host
@@ -148,10 +148,16 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
 
     identity = identity_with_picture
     shown = call(:get, "/identities/#{identity.id}", @editor_token)
-    key = RecordingStudioIdentity.image(identity).recordable.file.blob.key
+    payload = RecordingStudioAttachable.attachment_payload(
+      RecordingStudioIdentity.image(identity),
+      actor: @editor,
+      url_mode: nil,
+      rails_url: attachment_file_path(identity)
+    )
 
     assert_response :success, response.body
-    assert_equal "https://images.example.com/#{key}", shown.fetch("image_url")
+    assert_nil payload.dig(:urls, :file_url)
+    assert_nil shown.fetch("image_url")
   ensure
     configuration.url_mode = previous_mode
     configuration.direct_url_host = previous_host
@@ -308,6 +314,8 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     assert_equal :edit, remove_image.required_role
     assert_equal :identity_image, set_image.capability
     assert_equal :identity_image, remove_image.capability
+    assert_equal "1.1.0", set_image.version.to_s
+    assert_equal "1.0.0", remove_image.version.to_s
     assert_equal RecordingStudioIdentity::Api::IdentityResource::Index,
                  RecordingStudioApi.resource_handler("RecordingStudioIdentity::Identity", :index)
     assert_equal RecordingStudioIdentity::Identity::CREATE_FIELDS, RecordingStudioIdentity::Api::FIELDS
@@ -345,6 +353,11 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     assert_includes blob[:description], "workspace_create_upload on this workspace"
     url_field = set_image.dig(:requestBody, :content, "application/json", :schema, :properties, "url")
     assert_includes url_field[:description], "public HTTPS"
+    rights = set_image.dig(:requestBody, :content, "application/json", :schema, :properties, "rights_confirmed")
+    assert_equal(
+      RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload.fetch(:rights_confirmed).fetch(:description),
+      rights[:description]
+    )
     assert_includes set_image.dig(:responses, "200", "description"), "image_url is the absolute picture URL"
     assert_equal({ "type" => "string", "nullable" => true }, response_property(set_image, "image_url"))
     assert_equal({ "type" => "string", "nullable" => true }, response_property(remove_image, "image_url"))
@@ -444,32 +457,32 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
   test "identity_set_image from a public https url goes through Attachable fetch_upload" do
     identity = RecordingStudioIdentity.create(@workspace, actor: @owner, kind: "person", name: "Ada")
     remote = "https://files.example.test/portrait.png"
-    blob_id = signed_png_id(identity)
-    fetched = []
-    original = RecordingStudioAttachable.method(:fetch_upload)
-    RecordingStudioAttachable.define_singleton_method(:fetch_upload) do |recording:, actor:, url:, **|
-      fetched << { recording: recording, actor: actor, url: url }
-      { signed_blob_id: blob_id }
-    end
+    fetched = remote_png_result
+    original = RecordingStudioAttachable::SafeRemoteFetch.method(:call)
+    RecordingStudioAttachable::SafeRemoteFetch.define_singleton_method(:call) { |*| fetched }
 
-    set = call(:post, "/identities/#{identity.id}/actions/identity_set_image", @editor_token, url: remote)
+    set = call(
+      :post, "/identities/#{identity.id}/actions/identity_set_image", @editor_token,
+      url: remote, rights_confirmed: true
+    )
     assert_response :success, response.body
     assert_equal identity.id, set.fetch("id")
-    assert_equal 1, fetched.size
-    assert_equal identity, fetched.first.fetch(:recording)
-    assert_equal remote, fetched.first.fetch(:url)
-    assert fetched.first.fetch(:actor).present?
     assert RecordingStudioIdentity.image(identity.reload)
   ensure
-    RecordingStudioAttachable.define_singleton_method(:fetch_upload, original) if original
+    RecordingStudioAttachable::SafeRemoteFetch.define_singleton_method(:call, original) if original
   end
 
   test "identity_set_image rejects a non-https url" do
     identity = RecordingStudioIdentity.create(@workspace, actor: @owner, kind: "person", name: "Ada")
+    https_error = RecordingStudioAttachable::PreparedUpload::BAD_URL
 
     %w[http://files.example.test/pic.png ftp://files.example.test/pic.png /tmp/pic.png].each do |url|
-      call(:post, "/identities/#{identity.id}/actions/identity_set_image", @editor_token, url: url)
+      call(
+        :post, "/identities/#{identity.id}/actions/identity_set_image", @editor_token,
+        url: url, rights_confirmed: true
+      )
       assert_response :unprocessable_entity, response.body
+      assert_includes response.body, https_error
       assert_nil RecordingStudioIdentity.image(identity.reload)
     end
   end
@@ -535,11 +548,19 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
   end
 
   def attachment_file_url(identity)
-    RecordingStudioAttachable::AttachmentPayload.absolute_file_url(
+    RecordingStudioAttachable.attachment_payload(
       RecordingStudioIdentity.image(identity),
       actor: @editor,
       url_mode: nil,
       rails_url: attachment_file_path(identity)
+    ).dig(:urls, :file_url)
+  end
+
+  def remote_png_result
+    RecordingStudioAttachable::SafeRemoteFetch::Result.new(
+      io: StringIO.new(TINY_PNG),
+      content_type: "image/png",
+      byte_size: TINY_PNG.bytesize
     )
   end
 

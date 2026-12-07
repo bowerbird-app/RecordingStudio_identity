@@ -37,6 +37,7 @@ module RecordingStudioIdentity
         "Pass the recording id as id.",
         "Pass signed_blob_id from workspace_create_upload, or pass a public HTTPS url of the picture.",
         "The url must be public HTTPS. Do not send both.",
+        "When you send url, send rights_confirmed. That field is Attachable's create_upload rights_confirmed.",
         "Call workspace_create_upload first when you send signed_blob_id.",
         Api::ImageActionCopy::CREATE_UPLOAD_RETURNS,
         Api::ImageActionCopy::PUT_THEN_PASS_SIGNED_BLOB,
@@ -72,7 +73,10 @@ module RecordingStudioIdentity
 
       SET_IMAGE_INPUTS = {
         "signed_blob_id" => { description: SIGNED_BLOB_FIELD },
-        "url" => { description: Api::ImageActionCopy::IMAGE_URL }
+        "url" => { description: Api::ImageActionCopy::IMAGE_URL },
+        "rights_confirmed" => {
+          description: RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload.fetch(:rights_confirmed).fetch(:description)
+        }
       }.freeze
 
       CRUD_COPY = {
