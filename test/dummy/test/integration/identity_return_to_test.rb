@@ -174,6 +174,27 @@ class IdentityReturnToTest < ActionDispatch::IntegrationTest
     assert_redirected_to recording_studio_identity.identity_path(identity)
   end
 
+  test "a host hook can reject an otherwise safe return path" do
+    identity = RecordingStudioIdentity.identity(@studio)
+    configuration = RecordingStudioIdentity.configuration
+    previous = configuration.allow_return_to
+    configuration.allow_return_to = ->(path) { path == "/welcome" }
+
+    patch recording_studio_identity.identity_path(identity), params: {
+      return_to: "/elsewhere",
+      identity: { name: "Sarah Jones", description: "Photographer and creator", website_url: "https://example.com" }
+    }
+    assert_redirected_to recording_studio_identity.identity_path(identity)
+
+    patch recording_studio_identity.identity_path(identity), params: {
+      return_to: "/welcome",
+      identity: { name: "Sarah Jones", description: "Photographer and creator", website_url: "https://example.com" }
+    }
+    assert_redirected_to "/welcome"
+  ensure
+    configuration.allow_return_to = previous
+  end
+
   test "a host hook still allows its approved return path" do
     identity = RecordingStudioIdentity.identity(@studio)
     configuration = RecordingStudioIdentity.configuration
