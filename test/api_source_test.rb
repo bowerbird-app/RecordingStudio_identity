@@ -16,6 +16,9 @@ class ApiSourceTest < Minitest::Test
     resource = File.read(File.expand_path("../lib/recording_studio_identity/api/identity_resource.rb", __dir__))
     images = File.read(File.expand_path("../lib/recording_studio_identity/api/image_actions.rb", __dir__))
     copy = File.read(File.expand_path("../lib/recording_studio_identity/api/image_action_copy.rb", __dir__))
+    contract = File.read(
+      File.expand_path("../lib/recording_studio_identity/api/image_action_contract.rb", __dir__)
+    )
 
     assert_includes resource, "RecordingStudioIdentity.identities(parent)"
     assert_includes resource, "RecordingStudioIdentity.find(context.id)"
@@ -30,7 +33,8 @@ class ApiSourceTest < Minitest::Test
     assert_includes images, '"1.1.0"'
     assert_includes images, "RecordingStudioIdentity.remove_image("
     assert_includes images, "capability_action(name, api:)"
-    assert_includes copy, "reject_unknown: false"
+    refute_includes copy, "reject_unknown: false"
+    assert_includes contract, "reject_unknown: false"
     source = File.read(File.expand_path("../lib/recording_studio_identity.rb", __dir__))
     urls = File.read(File.expand_path("../lib/recording_studio_identity/api/image_url.rb", __dir__))
     assert_includes source, "RecordingStudioAttachable.fetch_upload("

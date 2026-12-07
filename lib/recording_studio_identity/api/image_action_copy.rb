@@ -61,7 +61,7 @@ module RecordingStudioIdentity
         "PUT the file bytes to upload.url with upload.headers, then call workspace_set_image with signed_blob_id.",
         "The upload URL and the signed id expire. The default lifetime is 5 minutes.",
         "The signed id only works for this workspace and the same actor.",
-        "Needs edit access."
+        NEEDS_EDIT_ACCESS
       ].join(" ")
 
       REMOVE_IMAGE_DESCRIPTION = [
@@ -104,19 +104,6 @@ module RecordingStudioIdentity
           description: CREATE_UPLOAD_DESCRIPTION
         )
       end
-
-      SET_IMAGE_CONTRACT = {
-        reject_unknown: false,
-        fields: {
-          signed_blob_id: {
-            type: :string, required: false, allow_blank: true, description: SIGNED_BLOB_ID
-          },
-          url: {
-            type: :string, required: false, allow_blank: true, description: IMAGE_URL
-          },
-          rights_confirmed: RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload.fetch(:rights_confirmed)
-        }
-      }.freeze
     end
   end
 end

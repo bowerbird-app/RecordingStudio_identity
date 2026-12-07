@@ -2,6 +2,7 @@
 
 require_relative "errors"
 require_relative "image_action_copy"
+require_relative "image_action_contract"
 
 module RecordingStudioIdentity
   module Api
@@ -15,7 +16,7 @@ module RecordingStudioIdentity
 
       def register_set_image(api)
         register_action(
-          api, :identity_set_image, SetImage, ImageActionCopy::SET_IMAGE_CONTRACT, ImageActionCopy.set_image
+          api, :identity_set_image, SetImage, ImageActionContract::SET_IMAGE, ImageActionCopy.set_image
         )
       end
 
