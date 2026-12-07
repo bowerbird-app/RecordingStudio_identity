@@ -172,11 +172,13 @@ class McpCopyTest < Minitest::Test
     inputs = RecordingStudioIdentity::McpCopy::ActionCopy::CREATE_UPLOAD_INPUTS
     attachable = RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload
 
-    %w[filename byte_size checksum content_type rights_confirmed].each do |field|
-      assert_includes inputs.keys, field
-      assert inputs.fetch(field).fetch(:description).present?
-      assert_equal attachable.fetch(field.to_sym).fetch(:description), inputs.fetch(field).fetch(:description)
-    end
+    assert_equal CREATE_UPLOAD_FIELD_DESCRIPTIONS, inputs
+    assert_equal(
+      CREATE_UPLOAD_FIELD_DESCRIPTIONS,
+      attachable.to_h do |field, meta|
+        [field.to_s, { description: meta.fetch(:description) }]
+      end
+    )
   end
 
   def test_image_copy_reuses_openapi_fragments_without_edit_access
@@ -186,9 +188,7 @@ class McpCopyTest < Minitest::Test
     openapi_set = RecordingStudioIdentity::Api::ImageActionCopy::SET_IMAGE_DESCRIPTION
     openapi_remove = RecordingStudioIdentity::Api::ImageActionCopy::REMOVE_IMAGE_DESCRIPTION
 
-    assert_includes set.fetch(:input).keys, "url"
-    assert_includes set.fetch(:input).keys, "signed_blob_id"
-    assert_includes set.fetch(:input).keys, "rights_confirmed"
+    assert_equal %w[rights_confirmed signed_blob_id url], set.fetch(:input).keys.sort
     assert_equal(
       RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload.fetch(:rights_confirmed).fetch(:description),
       set.fetch(:input).fetch("rights_confirmed").fetch(:description)
