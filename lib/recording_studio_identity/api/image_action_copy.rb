@@ -46,9 +46,11 @@ module RecordingStudioIdentity
       CREATE_UPLOAD_DESCRIPTION = [
         "Prepares a direct upload for this workspace's one picture. This step does not attach the file.",
         "The path id is the recording id. Create, list, and show return it as id.",
-        "Send filename, byte_size, checksum, and content_type.",
+        "For a direct upload, send filename, byte_size, checksum, and content_type.",
         "checksum is the file's MD5, Base64-encoded.",
         "content_type must be an image type (image/*). byte_size must be at most 10 MB.",
+        "When you cannot PUT the bytes, send data with filename, or send file.",
+        "Send rights_confirmed true only after the user confirms they have the right to upload.",
         "Returns signed_blob_id, upload.url, upload.headers, and expires_at.",
         "PUT the file bytes to upload.url with upload.headers, then call workspace_set_image with signed_blob_id.",
         "The upload URL and the signed id expire. The default lifetime is 5 minutes.",

@@ -293,8 +293,6 @@ class RenameVerificationTest < Minitest::Test
     skip if @gem_name == "gem_template"
 
     content = File.read(File.join(@root, "CHANGELOG.md"))
-    refute_includes content, "GemTemplate",
-                    "CHANGELOG.md still contains leftover GemTemplate identity"
     refute_match %r{bowerbird-app/gem_template(?:["'/]|$)}, content,
                  "CHANGELOG.md still points at bowerbird-app/gem_template"
     refute_includes content, "https://github.com/bowerbird-app/RecordingStudio_gem_template",

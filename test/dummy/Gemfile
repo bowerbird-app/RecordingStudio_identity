@@ -6,7 +6,7 @@ gem "recording_studio_identity", path: "../.."
 # RecordingStudio engine
 gem "recording_studio", "~> 7.8", github: "bowerbird-app/RecordingStudio", tag: "v7.8.0"
 gem "recording_studio_accessible", "~> 0.58", github: "bowerbird-app/RecordingStudio_accessible", tag: "v0.58.0"
-gem "recording_studio_attachable", "~> 0.34", github: "bowerbird-app/RecordingStudio_attachable", tag: "v0.34.0"
+gem "recording_studio_attachable", "~> 0.40", github: "bowerbird-app/RecordingStudio_attachable", tag: "v0.40.0"
 # Required by accessible for trashable query helpers (GitHub-only; not on RubyGems)
 gem "recording_studio_trashable", "~> 1.3", github: "bowerbird-app/RecordingStudio_trashable", tag: "v1.3.0", require: false
 
