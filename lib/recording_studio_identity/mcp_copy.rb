@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "mcp_copy/copy"
+require_relative "mcp_copy/action_copy"
 require_relative "mcp_copy/current_copy"
 
 module RecordingStudioIdentity
@@ -8,6 +9,7 @@ module RecordingStudioIdentity
   # This gem does not depend on it. Hosts that skip MCP keep the UI and API only.
   module McpCopy
     include Copy
+    include ActionCopy
     include CurrentCopy
 
     TYPE = Api::TYPE
@@ -17,7 +19,7 @@ module RecordingStudioIdentity
       create: :create,
       update: :update
     }.freeze
-    ACTIONS = %i[identity_set_image identity_remove_image].freeze
+    ACTIONS = %i[create_upload identity_set_image identity_remove_image].freeze
     CURRENT = %i[show_current_identity update_current_identity].freeze
     TOOL_NAMES = {
       list: "list_workspaces",
@@ -26,6 +28,7 @@ module RecordingStudioIdentity
       update: "update_workspace",
       show_current_identity: "show_current_workspace",
       update_current_identity: "update_current_workspace",
+      create_upload: "workspace_create_upload",
       identity_set_image: "workspace_set_image",
       identity_remove_image: "workspace_remove_image"
     }.freeze
