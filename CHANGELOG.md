@@ -10,7 +10,7 @@ Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
 ### Changed
 
-- MCP `workspace_create_upload` input fields come from Attachable `RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload`. Attachable dropped `AttachmentContracts::CREATE_UPLOAD_FIELDS` around v0.40.13. Identity OpenAPI for `create_upload` names the same fields.
+- MCP `workspace_create_upload` input fields come from Attachable `RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload`. Attachable already dropped `AttachmentContracts::CREATE_UPLOAD_FIELDS` in 0.37.1. Identity OpenAPI for `create_upload` names the same fields.
 - The gemspec Attachable floor is `>= 0.37.1`, the first tag with `Fields.create_upload`. Dev and dummy pin Attachable `v0.40.0` (highest released tag that still resolves with FlatPack `v0.2.0`). Attachable `0.40.1` requires FlatPack `>= 0.2.10`, so it is excluded.
 
 ### Upgrade notes

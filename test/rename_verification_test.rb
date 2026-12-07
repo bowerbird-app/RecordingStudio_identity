@@ -289,6 +289,16 @@ class RenameVerificationTest < Minitest::Test
                     "README.md still points at the template homepage"
   end
 
+  def test_changelog_has_no_leftover_template_identity_after_rename
+    skip if @gem_name == "gem_template"
+
+    content = File.read(File.join(@root, "CHANGELOG.md"))
+    refute_match %r{bowerbird-app/gem_template(?:["'/]|$)}, content,
+                 "CHANGELOG.md still points at bowerbird-app/gem_template"
+    refute_includes content, "https://github.com/bowerbird-app/RecordingStudio_gem_template",
+                    "CHANGELOG.md still points at the template homepage"
+  end
+
   def test_gemspec_homepage_has_no_leftover_template_identity_after_rename
     skip if @gem_name == "gem_template"
 
