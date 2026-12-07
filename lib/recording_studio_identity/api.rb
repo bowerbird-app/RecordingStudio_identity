@@ -2,6 +2,7 @@
 
 require_relative "api/identity_resource"
 require_relative "api/image_actions"
+require_relative "api/image_url"
 require_relative "api/current_identity"
 
 module RecordingStudioIdentity
@@ -56,15 +57,9 @@ module RecordingStudioIdentity
     end
 
     def serialize_fields(identity, context: nil, **)
-      FIELDS.index_with { |field| identity.public_send(field) }.merge(image_url: image_url_for(context&.recording))
-    end
-
-    def image_url_for(recording)
-      image = recording && RecordingStudioIdentity.image(recording)
-      return if image.nil?
-
-      rails_url = RecordingStudioAttachable::Engine.routes.url_helpers.attachment_file_path(image)
-      image.recordable.original_url(rails_url: rails_url)
+      FIELDS.index_with { |field| identity.public_send(field) }.merge(
+        image_url: ImageUrl.for(context&.recording, actor: ImageUrl.actor_from(context))
+      )
     end
 
     def kind_values
@@ -108,7 +103,7 @@ module RecordingStudioIdentity
     def show_docs
       docs("Show workspace",
            "Returns one workspace. Needs Accessible view on it. A match outside this workspace is not found. " \
-           "image_url is the picture URL, or null when there is no picture or that picture is trashed.")
+           "image_url is the absolute picture URL, or null when there is no picture or that picture is trashed.")
     end
 
     def create_docs

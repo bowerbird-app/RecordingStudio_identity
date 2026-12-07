@@ -35,7 +35,9 @@ module RecordingStudioIdentity
         "Sets or replaces the one picture on this workspace.",
         TYPE_DESCRIPTION,
         "Pass the recording id as id.",
-        "Call create_upload first.",
+        "Pass signed_blob_id from workspace_create_upload, or pass a public HTTPS url of the picture.",
+        "The url must be public HTTPS. Do not send both.",
+        "Call workspace_create_upload first when you send signed_blob_id.",
         Api::ImageActionCopy::CREATE_UPLOAD_RETURNS,
         Api::ImageActionCopy::PUT_THEN_PASS_SIGNED_BLOB,
         Api::ImageActionCopy::SIGNED_ID_REJECTED,
@@ -69,7 +71,8 @@ module RecordingStudioIdentity
       UPDATE_INPUTS = CREATE_INPUTS
 
       SET_IMAGE_INPUTS = {
-        "signed_blob_id" => { description: SIGNED_BLOB_FIELD }
+        "signed_blob_id" => { description: SIGNED_BLOB_FIELD },
+        "url" => { description: Api::ImageActionCopy::IMAGE_URL }
       }.freeze
 
       CRUD_COPY = {

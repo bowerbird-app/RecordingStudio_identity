@@ -24,9 +24,17 @@ class ApiSourceTest < Minitest::Test
     assert_includes resource, "access_grant.authorize!(recording: parent, role: :edit)"
     assert_includes resource, "access_grant.authorize!(recording: identity, role: :edit)"
     assert_includes images, "RecordingStudioIdentity.set_image("
+    assert_includes images, "url: context.params[:url]"
     assert_includes images, "RecordingStudioIdentity.remove_image("
     assert_includes images, "capability_action(name, api:)"
     assert_includes copy, "reject_unknown: false"
+    source = File.read(File.expand_path("../lib/recording_studio_identity.rb", __dir__))
+    urls = File.read(File.expand_path("../lib/recording_studio_identity/api/image_url.rb", __dir__))
+    assert_includes source, "RecordingStudioAttachable.fetch_upload("
+    assert_includes urls, "RecordingStudioAttachable::AttachmentPayload.absolute_file_url("
+    assert_includes urls, "AttachmentPayload.public_origin"
+    refute_includes source, "Net::HTTP"
+    refute_includes source, "SafeRemoteFetch"
   end
 
   def test_engine_registers_the_api_after_reload

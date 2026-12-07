@@ -15,7 +15,7 @@ module RecordingStudioIdentity
 
       def register_set_image(api)
         register_action(
-          api, :identity_set_image, SetImage, ImageActionCopy.signed_blob_contract, ImageActionCopy.set_image
+          api, :identity_set_image, SetImage, ImageActionCopy::SET_IMAGE_CONTRACT, ImageActionCopy.set_image
         )
       end
 
@@ -44,6 +44,7 @@ module RecordingStudioIdentity
             RecordingStudioIdentity.set_image(
               context.recording,
               signed_blob_id: context.params[:signed_blob_id],
+              url: context.params[:url],
               actor: context.actor
             )
           end
