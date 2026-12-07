@@ -6,6 +6,18 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
+## [0.14.5] - 2026-12-07
+
+### Changed
+
+- Current-workspace MCP descriptions and the many-workspaces API error no longer name `show_workspace`, `update_workspace`, `show_identity`, or `update_identity`. Those names are not on a public-only host. The text now says workspaces on a many-slot root are read and updated by id where the host offers it. JSON endpoints stay `show_current_identity` and `update_current_identity`.
+
+### Upgrade notes
+
+Pin `v0.14.5`. There is no migration. MCP clients that read `show_current_workspace` / `update_current_workspace` descriptions, or the many-workspaces error, see the new wording. Tool names and JSON ids are unchanged.
+
+Compare [v0.14.4...v0.14.5](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.14.4...v0.14.5).
+
 ## [0.14.4] - 2026-12-06
 
 ### Changed

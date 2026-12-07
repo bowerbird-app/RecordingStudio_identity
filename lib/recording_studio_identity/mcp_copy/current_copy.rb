@@ -9,7 +9,8 @@ module RecordingStudioIdentity
         "Show the workspace on the root this client is signed in to. Send no id and no parent_id. " \
         "That call reads only this client's root. " \
         "A root with no workspace is an error. " \
-        "A root that allows many workspaces (allow: :many) is an error. Use show_workspace and pass an id."
+        "A root that allows many workspaces (allow: :many) is an error here; " \
+        "workspaces on such a root are read and updated by id where the host offers it."
 
       UPDATE_CURRENT_DESCRIPTION =
         "Update the workspace on the root this client is signed in to. Send no id and no parent_id. " \
@@ -17,7 +18,8 @@ module RecordingStudioIdentity
         "A new kind must be a configured category. The stored kind can stay when that category was removed. " \
         "That call writes only this client's root. " \
         "A root with no workspace is an error. " \
-        "A root that allows many workspaces (allow: :many) is an error. Use update_workspace and pass an id."
+        "A root that allows many workspaces (allow: :many) is an error here; " \
+        "workspaces on such a root are read and updated by id where the host offers it."
 
       CURRENT_COPY = {
         show_current_identity: {

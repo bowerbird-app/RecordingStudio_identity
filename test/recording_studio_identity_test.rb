@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioIdentityTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.14.4", ::RecordingStudioIdentity::VERSION
+    assert_equal "0.14.5", ::RecordingStudioIdentity::VERSION
   end
 
   def test_engine_exists

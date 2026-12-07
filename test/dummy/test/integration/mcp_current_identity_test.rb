@@ -84,9 +84,13 @@ class McpCurrentIdentityTest < ActionDispatch::IntegrationTest
     updated = call_tool("update_current_workspace", name: "Guess")
 
     assert_equal true, shown.dig("result", "isError"), shown.to_json
-    assert_includes shown.dig("result", "content", 0, "text").to_s, "allows many identities"
+    assert_includes shown.dig("result", "content", 0, "text").to_s, "allows many workspaces"
+    refute_includes shown.dig("result", "content", 0, "text").to_s, "show_identity"
+    refute_includes shown.dig("result", "content", 0, "text").to_s, "show_workspace"
     assert_equal true, updated.dig("result", "isError"), updated.to_json
-    assert_includes updated.dig("result", "content", 0, "text").to_s, "allows many identities"
+    assert_includes updated.dig("result", "content", 0, "text").to_s, "allows many workspaces"
+    refute_includes updated.dig("result", "content", 0, "text").to_s, "update_identity"
+    refute_includes updated.dig("result", "content", 0, "text").to_s, "update_workspace"
     assert_equal "Northwind", kept.reload.recordable.name
     assert_equal [kept.id], RecordingStudioIdentity.identities(agency).map(&:id)
   end
