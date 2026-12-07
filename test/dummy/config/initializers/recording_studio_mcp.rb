@@ -14,12 +14,11 @@ include_identity_mcp = lambda do |*|
   next unless RecordingStudioMcp.respond_to?(:register_server)
 
   RecordingStudioIdentity::McpCopy.register!
-  names = RecordingStudioIdentity::McpCopy.tool_names
   RecordingStudioMcp.register_server(:public, api: :public) do
-    include_tools(*names)
+    include_tools(*RecordingStudioIdentity::McpCopy.tool_names(api: :public))
   end
   RecordingStudioMcp.register_server(:operations, api: :operations, allow_sensitive: true) do
-    include_tools(*names)
+    include_tools(*RecordingStudioIdentity::McpCopy.tool_names(api: :operations))
   end
 end
 

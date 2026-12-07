@@ -10,6 +10,7 @@ class McpCopyTest < Minitest::Test
     show_workspace
     update_current_workspace
     update_workspace
+    workspace_create_upload
     workspace_remove_image
     workspace_set_image
   ].freeze
@@ -18,6 +19,7 @@ class McpCopyTest < Minitest::Test
     names = RecordingStudioIdentity::McpCopy.tool_names
 
     assert_equal FROZEN_TOOL_NAMES, names.sort
+    assert_equal "workspace_create_upload", RecordingStudioIdentity::McpCopy.tool_name(:create_upload)
     assert_equal "workspace_set_image", RecordingStudioIdentity::McpCopy.tool_name(:identity_set_image)
     assert_equal "workspace_remove_image", RecordingStudioIdentity::McpCopy.tool_name(:identity_remove_image)
     assert_equal "list_workspaces", RecordingStudioIdentity::McpCopy.tool_name(:list)
@@ -31,6 +33,7 @@ class McpCopyTest < Minitest::Test
     refute_includes names, "create_identity"
     refute_includes names, "update_identity"
     refute_includes names, "create_upload"
+    refute_includes names, "identity_create_upload"
     refute_includes names, "delete_identity"
     refute_includes names, "destroy_identity"
   end
@@ -67,7 +70,9 @@ class McpCopyTest < Minitest::Test
     assert_includes RecordingStudioIdentity::McpCopy::TYPE_DESCRIPTION, "for example a press center"
     refute_includes RecordingStudioIdentity::McpCopy::TYPE_DESCRIPTION, "or workspace"
     assert_includes RecordingStudioIdentity::McpCopy::TYPE_DESCRIPTION, "allow: :many"
+    assert_includes RecordingStudioIdentity::McpCopy::TYPE_DESCRIPTION, "workspace_create_upload"
     assert_includes RecordingStudioIdentity::McpCopy::TYPE_DESCRIPTION, "workspace_set_image"
+    refute_match(/\bcreate_upload\b/, RecordingStudioIdentity::McpCopy::TYPE_DESCRIPTION)
   end
 
   def test_current_identity_copy_takes_no_id_and_accepts_kind
@@ -85,6 +90,11 @@ class McpCopyTest < Minitest::Test
     assert_includes show.fetch(:description), "no id"
     assert_includes show.fetch(:description), "no parent_id"
     assert_includes show.fetch(:description), "allow: :many"
+    assert_includes show.fetch(:description), "where the host offers it"
+    refute_includes show.fetch(:description), "show_workspace"
+    refute_includes show.fetch(:description), "show_identity"
+    refute_includes update.fetch(:description), "update_workspace"
+    refute_includes update.fetch(:description), "update_identity"
     assert_includes update.fetch(:description), "configured category"
     refute_includes update.fetch(:description), "cannot change"
     assert_includes update.fetch(:description), "at the root"
@@ -112,6 +122,7 @@ class McpCopyTest < Minitest::Test
   def test_image_copy_reuses_openapi_fragments_without_edit_access
     set = RecordingStudioIdentity::McpCopy::ACTION_COPY.fetch(:identity_set_image)
     remove = RecordingStudioIdentity::McpCopy::ACTION_COPY.fetch(:identity_remove_image)
+    upload = RecordingStudioIdentity::McpCopy::ACTION_COPY.fetch(:create_upload)
     openapi_set = RecordingStudioIdentity::Api::ImageActionCopy::SET_IMAGE_DESCRIPTION
     openapi_remove = RecordingStudioIdentity::Api::ImageActionCopy::REMOVE_IMAGE_DESCRIPTION
 
@@ -122,6 +133,9 @@ class McpCopyTest < Minitest::Test
     assert_includes remove.fetch(:description), RecordingStudioIdentity::Api::ImageActionCopy::REMOVE_KEEPS_FIELDS
     assert_includes remove.fetch(:description), RecordingStudioIdentity::Api::ImageActionCopy::REMOVE_NO_PICTURE
     refute_includes remove.fetch(:description), RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
+    assert_equal "Upload workspace picture", upload.fetch(:title)
+    refute_includes upload.fetch(:description), RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
+    assert_equal %w[byte_size checksum content_type filename], upload.fetch(:input).keys.sort
     assert_includes openapi_set, RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
     assert_includes openapi_remove, RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
     assert_equal(
@@ -149,12 +163,12 @@ class McpCopyTest < Minitest::Test
   def test_visible_copy_keeps_identity_only_in_tool_names
     allowed = %w[
       create_workspace
-      identity_create_upload
       list_workspaces
       show_current_workspace
       show_workspace
       update_current_workspace
       update_workspace
+      workspace_create_upload
       workspace_remove_image
       workspace_set_image
     ]
@@ -167,6 +181,7 @@ class McpCopyTest < Minitest::Test
       RecordingStudioIdentity::McpCopy::CurrentCopy::SHOW_CURRENT_DESCRIPTION,
       RecordingStudioIdentity::McpCopy::CurrentCopy::UPDATE_CURRENT_DESCRIPTION,
       RecordingStudioIdentity::Api::ImageActionCopy::SET_IMAGE_DESCRIPTION,
+      RecordingStudioIdentity::McpCopy::CREATE_UPLOAD_MCP_DESCRIPTION,
       RecordingStudioIdentity::Api::ImageActionCopy::CREATE_UPLOAD_DESCRIPTION,
       RecordingStudioIdentity::Api::ImageActionCopy::REMOVE_IMAGE_DESCRIPTION,
       RecordingStudioIdentity::Api::ImageActionCopy::IDENTITY_JSON,

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "mcp_copy/copy"
+require_relative "mcp_copy/action_copy"
 require_relative "mcp_copy/current_copy"
 
 module RecordingStudioIdentity
@@ -8,6 +9,7 @@ module RecordingStudioIdentity
   # This gem does not depend on it. Hosts that skip MCP keep the UI and API only.
   module McpCopy
     include Copy
+    include ActionCopy
     include CurrentCopy
 
     TYPE = Api::TYPE
@@ -17,7 +19,7 @@ module RecordingStudioIdentity
       create: :create,
       update: :update
     }.freeze
-    ACTIONS = %i[identity_set_image identity_remove_image].freeze
+    ACTIONS = %i[create_upload identity_set_image identity_remove_image].freeze
     CURRENT = %i[show_current_identity update_current_identity].freeze
     TOOL_NAMES = {
       list: "list_workspaces",
@@ -26,6 +28,7 @@ module RecordingStudioIdentity
       update: "update_workspace",
       show_current_identity: "show_current_workspace",
       update_current_identity: "update_current_workspace",
+      create_upload: "workspace_create_upload",
       identity_set_image: "workspace_set_image",
       identity_remove_image: "workspace_remove_image"
     }.freeze
@@ -41,8 +44,15 @@ module RecordingStudioIdentity
       register_actions
     end
 
-    def tool_names
-      (CRUD_OPERATIONS.keys + CURRENT + ACTIONS).map { |name| tool_name(name) }
+    def tool_names(api: nil)
+      actions = ACTIONS
+      if !api.nil? && defined?(::RecordingStudioApi)
+        actions = actions.select do |action|
+          ::RecordingStudioApi.lookup(api: api, recordable_type: TYPE, action: action)
+        end
+      end
+
+      (CRUD_OPERATIONS.keys + CURRENT + actions).map { |name| tool_name(name) }
     end
 
     def tool_name(name)
@@ -64,7 +74,14 @@ module RecordingStudioIdentity
     def register_actions
       return unless ::RecordingStudioMcp.respond_to?(:register_tool)
 
-      ACTIONS.each { |action| register_action_tool(action) }
+      ACTIONS.each do |action|
+        next if defined?(::RecordingStudioApi) &&
+                ::RecordingStudioApi.configuration.each_api.none? do |definition|
+                  ::RecordingStudioApi.lookup(api: definition.name, recordable_type: TYPE, action: action)
+                end
+
+        register_action_tool(action)
+      end
     end
 
     def register_current

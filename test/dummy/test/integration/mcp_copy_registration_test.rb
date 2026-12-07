@@ -10,6 +10,7 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
     show_workspace
     update_current_workspace
     update_workspace
+    workspace_create_upload
     workspace_remove_image
     workspace_set_image
   ].freeze
@@ -34,6 +35,7 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
     refute_includes names, "identity_set_image"
     refute_includes names, "identity_remove_image"
     refute_includes names, "create_upload"
+    refute_includes names, "identity_create_upload"
 
     public_server = RecordingStudioMcp.configuration.servers.fetch("public")
     operations_server = RecordingStudioMcp.configuration.servers.fetch("operations")
@@ -42,12 +44,18 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
 
     assert_equal :public, public_server.api
     assert_equal :operations, operations_server.api
-    names.each do |name|
+    RecordingStudioIdentity::McpCopy.tool_names(api: :public).each do |name|
       assert_includes public_names, name
+    end
+    RecordingStudioIdentity::McpCopy.tool_names(api: :operations).each do |name|
       assert_includes operations_names, name
     end
     refute_includes public_names, "create_upload"
     refute_includes operations_names, "create_upload"
+    refute_includes public_names, "identity_create_upload"
+    refute_includes operations_names, "identity_create_upload"
+    assert_includes public_names, "workspace_create_upload"
+    refute_includes operations_names, "workspace_create_upload"
   end
 
   test "named crud tools bind the api operation and include kind on update" do

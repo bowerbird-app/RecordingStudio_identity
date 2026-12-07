@@ -9,7 +9,7 @@ module RecordingStudioIdentity
       NO_ROOT = "This client has no root."
       NO_IDENTITY = "This root has no identity."
       MANY_IDENTITIES =
-        "This root allows many identities. Pass an id to show_identity or update_identity."
+        "This root allows many workspaces. Workspaces on this root are read and updated by id where the host offers it."
       WRITABLE = %i[name kind description website_url].freeze
       PATH = "current_identity"
 

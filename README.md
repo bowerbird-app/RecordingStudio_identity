@@ -154,9 +154,9 @@ Live lists and lookups call `RecordingStudio::Recording.kept`. `include_trashed:
 
 ### JSON API and MCP
 
-When Recording Studio API is loaded, this gem registers `RecordingStudioIdentity::Identity` on each configured API, including public and operations. MCP hosts that wrap those APIs get the same actions as named tools: `list_workspaces`, `show_workspace`, `create_workspace`, `update_workspace`, `workspace_set_image`, and `workspace_remove_image`. Workspace and press center identities share that set. Tell them apart by `parent_id`. Default API create is not used, because it would skip `RecordingStudioIdentity.create`. A one-slot parent (`allow: :one`, for example a press center) that already has an identity refuses a second create. A parent that allows many (`allow: :many`, for example Agency or Project) can hold several. `create_upload` stays with Attachable. There is no delete tool. `kind` can change to a configured category on update. Hosts must add Identity to `list_parent_id_types` for `list_workspaces` to advertise `parent_id`.
+When Recording Studio API is loaded, this gem registers `RecordingStudioIdentity::Identity` on each configured API, including public and operations. MCP hosts that wrap those APIs get the same actions as named tools: `list_workspaces`, `show_workspace`, `create_workspace`, `update_workspace`, `workspace_create_upload`, `workspace_set_image`, and `workspace_remove_image`. Workspace and press center identities share that set. Tell them apart by `parent_id`. Default API create is not used, because it would skip `RecordingStudioIdentity.create`. A one-slot parent (`allow: :one`, for example a press center) that already has an identity refuses a second create. A parent that allows many (`allow: :many`, for example Agency or Project) can hold several. The JSON action stays `create_upload`. There is no delete tool. `kind` can change to a configured category on update. Hosts must add Identity to `list_parent_id_types` for `list_workspaces` to advertise `parent_id`.
 
-`show_current_workspace` and `update_current_workspace` read and update the one identity on the root this API client is signed in to. They take no `id` and no `parent_id`. A root with no identity is an error. A root that allows many identities is an error. Use `show_workspace` or `update_workspace` and pass an id for that root. Update takes `name`, `kind`, `description`, and `website_url` at the root of the input. A new kind must be a configured category. The stored kind can stay when that category was removed. `McpCopy.tool_names` includes both names. JSON endpoints stay `show_current_identity` and `update_current_identity`.
+`show_current_workspace` and `update_current_workspace` read and update the one identity on the root this API client is signed in to. They take no `id` and no `parent_id`. A root with no identity is an error. A root that allows many workspaces (`allow: :many`) is an error on these tools. Workspaces on such a root are read and updated by id where the host offers it. Update takes `name`, `kind`, `description`, and `website_url` at the root of the input. A new kind must be a configured category. The stored kind can stay when that category was removed. `McpCopy.tool_names` includes both names. JSON endpoints stay `show_current_identity` and `update_current_identity`.
 
 Recording Studio MCP has no per-tool tag on a named operation. These two tools are endpoints, and MCP groups an endpoint by its OpenAPI tags. Identity type docs and the current-root tools share the Workspace group. Set `current_identity_tag` before docs are rendered when a host wants the current-root tools in another group:
 
@@ -170,11 +170,11 @@ Hosts that mount Recording Studio MCP include the identity tool names on each na
 
 ```ruby
 RecordingStudioMcp.register_server(:public, api: :public) do
-  include_tools(*RecordingStudioIdentity::McpCopy.tool_names)
+  include_tools(*RecordingStudioIdentity::McpCopy.tool_names(api: :public))
 end
 
 RecordingStudioMcp.register_server(:operations, api: :operations, allow_sensitive: true) do
-  include_tools(*RecordingStudioIdentity::McpCopy.tool_names)
+  include_tools(*RecordingStudioIdentity::McpCopy.tool_names(api: :operations))
 end
 ```
 

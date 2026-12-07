@@ -7,7 +7,7 @@ module RecordingStudioIdentity
         "A public workspace holds the name, kind, about text, website, and optional picture for a person, " \
         "company, brand, or organisation. Pass that parent's recording id as parent_id. " \
         "It can live under the workspace, or under the press center. " \
-        "Create it before you set its picture. Prepare the file with create_upload, then call " \
+        "Create it before you set its picture. Prepare the file with workspace_create_upload, then call " \
         "workspace_set_image. A one-slot parent (allow: :one, for example a press center) " \
         "that already has one rejects a second create. A parent that allows many (allow: :many, " \
         "for example Agency or Project) can hold several."
@@ -96,21 +96,6 @@ module RecordingStudioIdentity
           description: UPDATE_DESCRIPTION,
           input: UPDATE_INPUTS,
           output: "The workspace after the change."
-        }
-      }.freeze
-
-      ACTION_COPY = {
-        identity_set_image: {
-          title: "Set image",
-          description: SET_IMAGE_DESCRIPTION,
-          input: SET_IMAGE_INPUTS,
-          output: Api::ImageActionCopy::IDENTITY_JSON
-        },
-        identity_remove_image: {
-          title: "Remove image",
-          description: REMOVE_IMAGE_DESCRIPTION,
-          input: {},
-          output: Api::ImageActionCopy::IDENTITY_JSON
         }
       }.freeze
     end
