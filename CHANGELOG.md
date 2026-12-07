@@ -21,7 +21,9 @@ Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
 ### Upgrade notes
 
-Pin `v0.15.0`. There is no identity migration. Require Attachable `0.37.1` or newer (`v0.40.0` in the dummy). Clients that stored a relative `image_url` should treat a present value as absolute and treat a missing `file_url` as null. `identity_set_image` may send `url` (public HTTPS) or `signed_blob_id`, not both. When you send `url`, send `rights_confirmed` as Attachable's create_upload field. MCP and OpenAPI text that said `create_upload` in those sentences now says `workspace_create_upload`. JSON action names are unchanged.
+Pin `v0.15.0`. There is no identity migration. Require Attachable `0.39.0` or newer (`v0.40.0` in the dummy). Clients that stored a relative `image_url` should treat a present value as absolute and treat a missing `file_url` as null. `identity_set_image` may send `url` (public HTTPS) or `signed_blob_id`, not both. When you send `url`, send `rights_confirmed` as Attachable's create_upload field. MCP and OpenAPI text that said `create_upload` in those sentences now says `workspace_create_upload`. JSON action names are unchanged.
+
+0.15.0 needs RecordingStudio Attachable 0.39.0 or newer (for `rights_confirmed` on `fetch_upload` / `create_upload` fields).
 
 Compare [v0.14.6...v0.15.0](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.14.6...v0.15.0).
 

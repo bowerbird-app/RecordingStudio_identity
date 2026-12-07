@@ -37,7 +37,7 @@ class RecordingStudioIdentityTest < Minitest::Test
     refute_includes gemspec, '"< 5"'
     assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.1.362"'
     assert_includes gemspec, 'spec.add_dependency "recording_studio_accessible", ">= 0.42.0"'
-    assert_includes gemspec, 'spec.add_dependency "recording_studio_attachable", ">= 0.37.1"'
+    assert_includes gemspec, 'spec.add_dependency "recording_studio_attachable", ">= 0.39.0"'
     assert_includes gemspec, 'spec.add_dependency "recording_studio_trashable", ">= 0.16.0"'
   end
 
