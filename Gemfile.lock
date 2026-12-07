@@ -49,11 +49,11 @@ GIT
 
 GIT
   remote: https://github.com/bowerbird-app/RecordingStudio_attachable.git
-  revision: 30596fde07eb7e6b2461694014d19dba124d660f
-  tag: v0.42.1
+  revision: 037e77e3380849bbce7aaab943629ba8fb7878c3
+  tag: v0.40.0
   specs:
-    recording_studio_attachable (0.42.1)
-      flat_pack (>= 0.2.22)
+    recording_studio_attachable (0.40.0)
+      flat_pack (>= 0.1.376)
       rails (~> 8.1.0)
       recording_studio (>= 7.0, < 8.0)
       recording_studio_api (>= 1.1.0, < 2.0)
@@ -113,10 +113,10 @@ GIT
 
 GIT
   remote: https://github.com/bowerbird-app/flatpack.git
-  revision: ac6d0789cb844ee6a5a149130d166722af0fa9a1
-  tag: v0.2.22
+  revision: 2286d0f8c494a67f7a71370d2987cfc435b0c430
+  tag: v0.2.0
   specs:
-    flat_pack (0.2.22)
+    flat_pack (0.2.0)
       pagy (~> 9.0)
       rails (>= 7.1, < 9)
       tailwind_merge (>= 1.5.2, < 2)
@@ -434,7 +434,7 @@ DEPENDENCIES
   recording_studio_accessible (~> 0.58)!
   recording_studio_admin (~> 2.20)!
   recording_studio_api (~> 1.21)!
-  recording_studio_attachable (~> 0.42)!
+  recording_studio_attachable (~> 0.40)!
   recording_studio_icons (~> 0.5)!
   recording_studio_identity!
   recording_studio_logs (~> 0.9)!
@@ -473,7 +473,7 @@ CHECKSUMS
   drb (2.2.3) sha256=0b00d6fdb50995fe4a45dea13663493c841112e4068656854646f418fda13373
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   erubi (1.13.1) sha256=a082103b0885dbc5ecf1172fede897f9ebdb745a4b97a5e8dc63953db1ee4ad9
-  flat_pack (0.2.22)
+  flat_pack (0.2.0)
   globalid (1.5.0) sha256=2b38ddb12f0765feba4a38b71032d8917ee341aaec0931f5d362eb5b192de4a3
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
   io-console (0.9.5) sha256=83dd9bbf4c4680416629245b39cd4212eb5f4d9a4ea91804870c1f6b846414d5
@@ -526,7 +526,7 @@ CHECKSUMS
   recording_studio_accessible (0.58.0)
   recording_studio_admin (2.20.0)
   recording_studio_api (1.21.3)
-  recording_studio_attachable (0.42.1)
+  recording_studio_attachable (0.40.0)
   recording_studio_icons (0.5.0)
   recording_studio_identity (0.14.6)
   recording_studio_logs (0.9.0)
