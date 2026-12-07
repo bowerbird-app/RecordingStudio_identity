@@ -158,6 +158,27 @@ class McpCopyTest < Minitest::Test
     assert api_index < mcp_index
   end
 
+  def test_create_upload_copy_loads_against_pinned_attachable
+    source = File.read(File.expand_path("../lib/recording_studio_identity/mcp_copy/action_copy.rb", __dir__))
+
+    refute_includes source, "CREATE_UPLOAD_FIELDS"
+    assert_includes source, "RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload"
+    assert RecordingStudioAttachable::Api::AttachmentCopy::Fields.respond_to?(:create_upload)
+    refute RecordingStudioAttachable::Api::AttachmentContracts.const_defined?(:CREATE_UPLOAD_FIELDS)
+
+    path = File.expand_path("../lib/recording_studio_identity/mcp_copy/action_copy.rb", __dir__)
+    silence_warnings { load path }
+
+    inputs = RecordingStudioIdentity::McpCopy::ActionCopy::CREATE_UPLOAD_INPUTS
+    attachable = RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload
+
+    %w[filename byte_size checksum content_type].each do |field|
+      assert_includes inputs.keys, field
+      assert inputs.fetch(field).fetch(:description).present?
+      assert_equal attachable.fetch(field.to_sym).fetch(:description), inputs.fetch(field).fetch(:description)
+    end
+  end
+
   def test_image_copy_reuses_openapi_fragments_without_edit_access
     set = RecordingStudioIdentity::McpCopy::ACTION_COPY.fetch(:identity_set_image)
     remove = RecordingStudioIdentity::McpCopy::ACTION_COPY.fetch(:identity_remove_image)

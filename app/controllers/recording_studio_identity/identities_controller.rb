@@ -155,7 +155,23 @@ module RecordingStudioIdentity
       if safe
         params[:return_to] = safe
       else
-        params.delete(:return_to)
+        drop_return_to_param
+      end
+    end
+
+    def drop_return_to_param
+      params.delete(:return_to)
+      %w[
+        action_dispatch.request.parameters
+        action_dispatch.request.request_parameters
+        action_dispatch.request.query_parameters
+        rack.request.form_hash
+      ].each do |key|
+        bag = request.env[key]
+        next unless bag.respond_to?(:delete)
+
+        bag.delete("return_to")
+        bag.delete(:return_to)
       end
     end
 
