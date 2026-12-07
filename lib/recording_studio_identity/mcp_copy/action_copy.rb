@@ -6,7 +6,7 @@ module RecordingStudioIdentity
   module McpCopy
     module ActionCopy
       CREATE_UPLOAD_INPUTS =
-        ::RecordingStudioAttachable::Api::AttachmentContracts::CREATE_UPLOAD_FIELDS.to_h do |field, meta|
+        ::RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload.to_h do |field, meta|
           [field.to_s, { description: meta.fetch(:description) }]
         end.freeze
 

@@ -6,6 +6,19 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
+## [0.14.6] - 2026-12-07
+
+### Changed
+
+- MCP `workspace_create_upload` input fields come from Attachable `RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload`. Attachable dropped `AttachmentContracts::CREATE_UPLOAD_FIELDS` around v0.40.13. Identity OpenAPI for `create_upload` names the same fields.
+- The gemspec Attachable floor is `>= 0.37.1`, the first tag with `Fields.create_upload`. Dev and dummy pin Attachable `v0.42.1` and FlatPack `v0.2.22`.
+
+### Upgrade notes
+
+Pin `v0.14.6`. Hosts on Attachable before `0.37.1` must upgrade Attachable first. Dummy hosts need Attachable's rights-confirmation columns on `recording_studio_attachable_attachments`. MCP and OpenAPI clients that read `create_upload` fields now see `filename`, `byte_size`, `checksum`, `content_type`, `data`, `file`, and `rights_confirmed`. The JSON action is still `create_upload`.
+
+Compare [v0.14.5...v0.14.6](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.14.5...v0.14.6).
+
 ## [0.14.5] - 2026-12-07
 
 ### Changed

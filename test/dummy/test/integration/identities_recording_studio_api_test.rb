@@ -378,6 +378,8 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     assert_includes upload[:description], "The path id is the recording id"
     assert_includes upload[:description], "filename, byte_size, checksum, and content_type"
     assert_includes upload[:description], "MD5, Base64-encoded"
+    assert_includes upload[:description], "send data with filename, or send file"
+    assert_includes upload[:description], "rights_confirmed"
     assert_includes upload[:description], "signed_blob_id, upload.url, upload.headers, and expires_at"
     assert_includes upload[:description], "image/*"
     assert_includes upload[:description], "10 MB"
@@ -385,6 +387,15 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     assert_includes upload[:description], "same actor"
     assert_includes upload[:description], "workspace_set_image"
     refute_includes upload[:description], "then call identity_set_image"
+    assert_equal(
+      RecordingStudioIdentity::Api::ImageActionCopy::CREATE_UPLOAD_DESCRIPTION,
+      stored_upload[:description]
+    )
+    assert_equal(
+      RecordingStudioIdentity::Api::ImageActionCopy::CREATE_UPLOAD_DESCRIPTION,
+      upload[:description]
+    )
+    assert_equal CREATE_UPLOAD_FIELD_DESCRIPTIONS, create_upload_openapi_field_descriptions(upload)
     refute_includes upload[:title], "Identity"
     assert_equal ["Identity"], upload[:tags]
     upload_id = upload[:parameters].find { |param| param["name"] == "id" }
@@ -486,8 +497,35 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
       filename: "portrait.png",
       byte_size: bytes.bytesize,
       checksum: Base64.strict_encode64(Digest::MD5.digest(bytes)),
-      content_type: "image/png"
+      content_type: "image/png",
+      rights_confirmed: true
     }
+  end
+
+  CREATE_UPLOAD_FIELD_DESCRIPTIONS = {
+    "filename" => "File name to store, such as cover.jpg. Send it with data. A direct upload needs it too. " \
+                  "Optional when you send file.",
+    "byte_size" => "The file size in bytes. Required. Use zero or more. The size cap is 10 MB.",
+    "checksum" => "MD5 checksum of the file bytes, Base64-encoded, as Active Storage expects. " \
+                  "Required for a direct upload. Omit it when you send data or file.",
+    "content_type" => "The file type, such as image/png. Required. This record allows image/*. " \
+                      "image/* does not include image/svg+xml.",
+    "data" => "Base64 file bytes, or a base64 data URI. Send this with filename when the client can send the bytes. " \
+              "Data uploads can be up to 2 MB. For a file attached in ChatGPT, send file. " \
+              "For a public web image, call import_attachment.",
+    "file" => "A file the user attached in ChatGPT. Send download_url and file_id. " \
+              "mime_type is only a hint. The bytes decide the stored type. file_name is the name to store. " \
+              "If attaching the file fails for any reason, including a ChatGPT UNREGISTERED_FILE_REFERENCE error, " \
+              "ask the user for a public web link (URL) to the image or file and call import_attachment.",
+    "rights_confirmed" => "Ask the user this exact question and send true only if they say yes: " \
+                          '"Do you confirm you have the right to upload this image or file?"'
+  }.freeze
+
+  def create_upload_openapi_field_descriptions(upload)
+    schema = upload.dig(:requestBody, :content, "application/json", :schema) ||
+             upload.dig("requestBody", "content", "application/json", "schema")
+    properties = schema[:properties] || schema["properties"]
+    properties.to_h { |name, meta| [name.to_s, meta[:description] || meta["description"]] }
   end
 
   def put_bytes(url, bytes, headers)

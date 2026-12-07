@@ -3,6 +3,45 @@
 require "test_helper"
 
 class McpCopyTest < Minitest::Test
+  CREATE_UPLOAD_RECORD_LIMIT =
+    "It must match this record type's allowed content types and size and count limits, " \
+    "as shown in the action description."
+  CREATE_UPLOAD_FIELD_DESCRIPTIONS = {
+    "filename" => {
+      description: "File name to store, such as cover.jpg. Send it with data. A direct upload needs it too. " \
+                   "Optional when you send file."
+    },
+    "byte_size" => {
+      description: "The file size in bytes. Required for a direct upload. Omit it when you send data or file. " \
+                   "Use zero or more. #{CREATE_UPLOAD_RECORD_LIMIT}"
+    },
+    "checksum" => {
+      description: "MD5 checksum of the file bytes, Base64-encoded, as Active Storage expects. " \
+                   "Required for a direct upload. Omit it when you send data or file."
+    },
+    "content_type" => {
+      description: "The file's content type. Required for a direct upload. Omit it when you send data or file. " \
+                   "#{CREATE_UPLOAD_RECORD_LIMIT} " \
+                   "image/* does not include image/svg+xml unless that exact type is named in the allow list."
+    },
+    "data" => {
+      description: "Base64 file bytes, or a base64 data URI. Send this with filename when the client " \
+                   "can send the bytes. Data uploads can be up to 2 MB. For a file attached in ChatGPT, send file. " \
+                   "For a public web image, call import_attachment."
+    },
+    "file" => {
+      description: "A file the user attached in ChatGPT. Send download_url and file_id. " \
+                   "mime_type is only a hint. The bytes decide the stored type. file_name is the name to store. " \
+                   "If attaching the file fails for any reason, including a ChatGPT " \
+                   "UNREGISTERED_FILE_REFERENCE error, " \
+                   "ask the user for a public web link (URL) to the image or file and call import_attachment."
+    },
+    "rights_confirmed" => {
+      description: "Ask the user this exact question and send true only if they say yes: " \
+                   '"Do you confirm you have the right to upload this image or file?"'
+    }
+  }.freeze
+
   FROZEN_TOOL_NAMES = %w[
     create_workspace
     list_workspaces
@@ -135,7 +174,31 @@ class McpCopyTest < Minitest::Test
     refute_includes remove.fetch(:description), RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
     assert_equal "Upload workspace picture", upload.fetch(:title)
     refute_includes upload.fetch(:description), RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
-    assert_equal %w[byte_size checksum content_type filename], upload.fetch(:input).keys.sort
+    assert_equal CREATE_UPLOAD_FIELD_DESCRIPTIONS, upload.fetch(:input)
+    assert_equal(
+      "Prepares a direct upload for this workspace's one picture. This step does not attach the file. " \
+      "The path id is the recording id. Create, list, and show return it as id. " \
+      "For a direct upload, send filename, byte_size, checksum, and content_type. " \
+      "checksum is the file's MD5, Base64-encoded. " \
+      "content_type must be an image type (image/*). byte_size must be at most 10 MB. " \
+      "When you cannot PUT the bytes, send data with filename, or send file. " \
+      "Send rights_confirmed true only after the user confirms they have the right to upload. " \
+      "Returns signed_blob_id, upload.url, upload.headers, and expires_at. " \
+      "PUT the file bytes to upload.url with upload.headers, then call workspace_set_image with signed_blob_id. " \
+      "The upload URL and the signed id expire. The default lifetime is 5 minutes. " \
+      "The signed id only works for this workspace and the same actor.",
+      upload.fetch(:description)
+    )
+    assert_equal(
+      "#{upload.fetch(:description)} #{RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS}",
+      RecordingStudioIdentity::Api::ImageActionCopy::CREATE_UPLOAD_DESCRIPTION
+    )
+    assert_equal(
+      CREATE_UPLOAD_FIELD_DESCRIPTIONS,
+      RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload.to_h do |field, meta|
+        [field.to_s, { description: meta.fetch(:description) }]
+      end
+    )
     assert_includes openapi_set, RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
     assert_includes openapi_remove, RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
     assert_equal(
@@ -193,6 +256,14 @@ class McpCopyTest < Minitest::Test
       refute_match(/\bidentity\b/i, remainder, text)
       refute_match(/\bprofile\b/i, remainder, text)
     end
+  end
+
+  def test_create_upload_reads_attachable_fields_create_upload
+    source = File.read(File.expand_path("../lib/recording_studio_identity/mcp_copy/action_copy.rb", __dir__))
+
+    assert_includes source, "RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload"
+    refute_includes source, "CREATE_UPLOAD_FIELDS"
+    refute_includes source, "AttachmentContracts::CREATE_UPLOAD_FIELDS"
   end
 
   def test_create_tool_does_not_bypass_identity_create
