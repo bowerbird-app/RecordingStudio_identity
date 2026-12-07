@@ -11,10 +11,13 @@ module RecordingStudioIdentity
 
       IDENTITY_JSON = "The workspace JSON from show. It includes id, type, parent_id, root_id, " \
                       "created_at, updated_at, name, kind, description, website_url, and image_url. " \
-                      "image_url is the picture URL, or null when there is no picture or that picture is trashed."
+                      "image_url is the absolute picture URL, or null when there is no picture " \
+                      "or that picture is trashed."
 
-      SIGNED_BLOB_ID = "Signed id from create_upload on this workspace. " \
+      SIGNED_BLOB_ID = "Signed id from workspace_create_upload on this workspace. " \
                        "PUT the file bytes to upload.url with upload.headers, then pass this id."
+      IMAGE_URL = "Public HTTPS address of the picture. The url must be public HTTPS. " \
+                  "Send this or signed_blob_id, not both."
 
       CREATE_UPLOAD_RETURNS = "It returns signed_blob_id, upload.url, and upload.headers."
       PUT_THEN_PASS_SIGNED_BLOB =
@@ -31,7 +34,10 @@ module RecordingStudioIdentity
       SET_IMAGE_DESCRIPTION = [
         "The picture is the one Attachable image on this workspace, stored under the name image.",
         "Use this to store the first picture or replace the current one.",
-        "Call create_upload on this workspace first.",
+        "Pass signed_blob_id from workspace_create_upload, or pass a public HTTPS url of the picture.",
+        "The url must be public HTTPS. Do not send both.",
+        "When you send url, send rights_confirmed. That field is Attachable's create_upload rights_confirmed.",
+        "Call workspace_create_upload on this workspace first when you send signed_blob_id.",
         CREATE_UPLOAD_RETURNS,
         PUT_THEN_PASS_SIGNED_BLOB,
         SIGNED_ID_REJECTED,
@@ -55,7 +61,7 @@ module RecordingStudioIdentity
         "PUT the file bytes to upload.url with upload.headers, then call workspace_set_image with signed_blob_id.",
         "The upload URL and the signed id expire. The default lifetime is 5 minutes.",
         "The signed id only works for this workspace and the same actor.",
-        "Needs edit access."
+        NEEDS_EDIT_ACCESS
       ].join(" ")
 
       REMOVE_IMAGE_DESCRIPTION = [
@@ -97,17 +103,6 @@ module RecordingStudioIdentity
           summary: CREATE_UPLOAD_SUMMARY,
           description: CREATE_UPLOAD_DESCRIPTION
         )
-      end
-
-      def self.signed_blob_contract
-        {
-          reject_unknown: false,
-          fields: {
-            signed_blob_id: {
-              type: :string, required: true, allow_blank: false, description: SIGNED_BLOB_ID
-            }
-          }
-        }
       end
     end
   end

@@ -158,6 +158,29 @@ class McpCopyTest < Minitest::Test
     assert api_index < mcp_index
   end
 
+  def test_create_upload_copy_loads_against_pinned_attachable
+    source = File.read(File.expand_path("../lib/recording_studio_identity/mcp_copy/action_copy.rb", __dir__))
+
+    refute_includes source, "CREATE_UPLOAD_FIELDS"
+    assert_includes source, "RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload"
+    assert RecordingStudioAttachable::Api::AttachmentCopy::Fields.respond_to?(:create_upload)
+    refute RecordingStudioAttachable::Api::AttachmentContracts.const_defined?(:CREATE_UPLOAD_FIELDS)
+
+    path = File.expand_path("../lib/recording_studio_identity/mcp_copy/action_copy.rb", __dir__)
+    silence_warnings { load path }
+
+    inputs = RecordingStudioIdentity::McpCopy::ActionCopy::CREATE_UPLOAD_INPUTS
+    attachable = RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload
+
+    assert_equal CREATE_UPLOAD_FIELD_DESCRIPTIONS, inputs
+    assert_equal(
+      CREATE_UPLOAD_FIELD_DESCRIPTIONS,
+      attachable.to_h do |field, meta|
+        [field.to_s, { description: meta.fetch(:description) }]
+      end
+    )
+  end
+
   def test_image_copy_reuses_openapi_fragments_without_edit_access
     set = RecordingStudioIdentity::McpCopy::ACTION_COPY.fetch(:identity_set_image)
     remove = RecordingStudioIdentity::McpCopy::ACTION_COPY.fetch(:identity_remove_image)
@@ -165,6 +188,13 @@ class McpCopyTest < Minitest::Test
     openapi_set = RecordingStudioIdentity::Api::ImageActionCopy::SET_IMAGE_DESCRIPTION
     openapi_remove = RecordingStudioIdentity::Api::ImageActionCopy::REMOVE_IMAGE_DESCRIPTION
 
+    assert_equal %w[rights_confirmed signed_blob_id url], set.fetch(:input).keys.sort
+    assert_equal(
+      RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload.fetch(:rights_confirmed).fetch(:description),
+      set.fetch(:input).fetch("rights_confirmed").fetch(:description)
+    )
+    assert_includes set.fetch(:description), "workspace_create_upload"
+    refute_match(/\bCall create_upload first\./, set.fetch(:description))
     assert_includes set.fetch(:description), RecordingStudioIdentity::Api::ImageActionCopy::PUT_THEN_PASS_SIGNED_BLOB
     assert_includes set.fetch(:description), RecordingStudioIdentity::Api::ImageActionCopy::SIGNED_ID_REJECTED
     assert_includes set.fetch(:description), RecordingStudioIdentity::Api::ImageActionCopy::TRASHED_IDENTITY_REJECTED
@@ -204,7 +234,10 @@ class McpCopyTest < Minitest::Test
     assert_equal(
       "The picture is the one Attachable image on this workspace, stored under the name image. " \
       "Use this to store the first picture or replace the current one. " \
-      "Call create_upload on this workspace first. " \
+      "Pass signed_blob_id from workspace_create_upload, or pass a public HTTPS url of the picture. " \
+      "The url must be public HTTPS. Do not send both. " \
+      "When you send url, send rights_confirmed. That field is Attachable's create_upload rights_confirmed. " \
+      "Call workspace_create_upload on this workspace first when you send signed_blob_id. " \
       "It returns signed_blob_id, upload.url, and upload.headers. " \
       "PUT the file bytes to upload.url with upload.headers, then pass signed_blob_id here. " \
       "A signed id from another recording or another actor is rejected. " \
@@ -249,7 +282,9 @@ class McpCopyTest < Minitest::Test
       RecordingStudioIdentity::Api::ImageActionCopy::REMOVE_IMAGE_DESCRIPTION,
       RecordingStudioIdentity::Api::ImageActionCopy::IDENTITY_JSON,
       RecordingStudioIdentity::Api::ImageActionCopy::SIGNED_BLOB_ID,
-      RecordingStudioIdentity::Api::ImageActionCopy::CREATE_UPLOAD_SUMMARY
+      RecordingStudioIdentity::Api::ImageActionCopy::IMAGE_URL,
+      RecordingStudioIdentity::Api::ImageActionCopy::CREATE_UPLOAD_SUMMARY,
+      RecordingStudioIdentity::McpCopy::SET_IMAGE_DESCRIPTION
     ]
     strings.each do |text|
       remainder = allowed.reduce(text) { |memo, name| memo.gsub(name, "") }

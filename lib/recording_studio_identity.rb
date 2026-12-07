@@ -199,16 +199,15 @@ module RecordingStudioIdentity
       raise
     end
 
-    def set_image(identity, signed_blob_id:, actor:)
+    def set_image(identity, actor:, signed_blob_id: nil, url: nil, rights_confirmed: nil)
+      signed = image_source!(signed_blob_id, url)
       current = live_identity_for_write!(identity, actor)
-      host_write do
-        RecordingStudio::Recording.transaction do
-          existing = Slots.occupant(current, IMAGE_TYPE)
-          existing ? replace_image!(existing, signed_blob_id, actor) : upload_image!(current, signed_blob_id, actor)
-        end
-      end
+      signed ||= blob_id_from_url!(current, actor, url.presence, rights_confirmed)
+      attach_signed_image!(current, signed, actor)
       current
-    rescue RecordingStudioAttachable::StorageLimitError, ArgumentError => e
+    rescue RecordingStudioAttachable::Authorization::NotAuthorizedError => e
+      raise NotAuthorized, e.message
+    rescue RecordingStudioAttachable::Error, ArgumentError => e
       raise ImageRejected, e.message
     end
 
@@ -442,6 +441,30 @@ module RecordingStudioIdentity
 
       locked.root_recording_or_self.revise(locked, actor: actor) do |recordable|
         recordable.assign_attributes(attributes)
+      end
+    end
+
+    def image_source!(signed_blob_id, url)
+      signed = signed_blob_id.presence
+      remote = url.presence
+      raise ArgumentError, "Send signed_blob_id or url, not both" if signed && remote
+      raise ArgumentError, "signed_blob_id or url is required" if signed.blank? && remote.blank?
+
+      signed
+    end
+
+    def blob_id_from_url!(recording, actor, url, rights_confirmed)
+      RecordingStudioAttachable.fetch_upload(
+        recording: recording, actor: actor, url: url, rights_confirmed: rights_confirmed
+      ).fetch(:signed_blob_id)
+    end
+
+    def attach_signed_image!(current, signed_blob_id, actor)
+      host_write do
+        RecordingStudio::Recording.transaction do
+          existing = Slots.occupant(current, IMAGE_TYPE)
+          existing ? replace_image!(existing, signed_blob_id, actor) : upload_image!(current, signed_blob_id, actor)
+        end
       end
     end
 

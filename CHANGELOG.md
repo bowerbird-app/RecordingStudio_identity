@@ -6,6 +6,27 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
+## [0.15.0] - 2026-12-07
+
+### Added
+
+- `identity_set_image` / `workspace_set_image` accepts a public HTTPS `url` instead of `signed_blob_id`. The download is Attachable `fetch_upload`. Signed ids from `workspace_create_upload` still work. Send one or the other.
+- URL mode takes `rights_confirmed`. Identity passes that flag to `fetch_upload`. OpenAPI and MCP field copy is Attachable `AttachmentCopy::Fields.create_upload` `rights_confirmed`. Identity does not restate Attachable's wording.
+
+### Changed
+
+- Workspace `image_url` is Attachable `attachment_payload(...)[:urls][:file_url]` for the actor Accessible already allowed. Identity does not concatenate a host onto a relative path. When Attachable omits `file_url`, `image_url` is null.
+- OpenAPI and MCP copy name `workspace_create_upload` instead of `create_upload` in those sentences. JSON paths stay `/identities/:id/actions/create_upload` and `/identities/:id/actions/identity_set_image`.
+- `identity_set_image` capability version is `1.1.0`.
+
+### Upgrade notes
+
+Pin `v0.15.0`. There is no identity migration. Require Attachable `0.39.0` or newer (`v0.40.0` in the dummy). Clients that stored a relative `image_url` should treat a present value as absolute and treat a missing `file_url` as null. `identity_set_image` may send `url` (public HTTPS) or `signed_blob_id`, not both. When you send `url`, send `rights_confirmed` as Attachable's create_upload field. MCP and OpenAPI text that said `create_upload` in those sentences now says `workspace_create_upload`. JSON action names are unchanged.
+
+0.15.0 needs RecordingStudio Attachable 0.39.0 or newer (for `rights_confirmed` on `fetch_upload` / `create_upload` fields).
+
+Compare [v0.14.6...v0.15.0](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.14.6...v0.15.0).
+
 ## [0.14.6] - 2026-12-07
 
 ### Changed

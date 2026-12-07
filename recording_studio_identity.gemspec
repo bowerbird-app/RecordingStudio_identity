@@ -28,6 +28,6 @@ Gem::Specification.new do |spec|
   spec.add_dependency "rails", "~> 8.1.0"
   spec.add_dependency "recording_studio", ">= 7.0", "< 8.0"
   spec.add_dependency "recording_studio_accessible", ">= 0.42.0"
-  spec.add_dependency "recording_studio_attachable", ">= 0.37.1"
+  spec.add_dependency "recording_studio_attachable", ">= 0.39.0"
   spec.add_dependency "recording_studio_trashable", ">= 0.16.0"
 end

@@ -11,7 +11,8 @@ module RecordingStudioIdentity
         ::RecordingStudioApi::Serializers::ResourceRecordingSerializer.call(
           recording,
           version: context.api_version,
-          api: context.api_key
+          api: context.api_key,
+          context: context
         )
       end
 
