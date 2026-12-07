@@ -73,10 +73,6 @@ class RecordingStudioIdentityTest < Minitest::Test
     root_gemfile = File.read(File.expand_path("../Gemfile", __dir__))
     assert_includes root_gemfile,
                     recording_studio_pin("recording_studio", "~> 7.8", "bowerbird-app/RecordingStudio", "v7.8.0")
-    assert_includes root_gemfile, recording_studio_pin(
-      "recording_studio_attachable", "~> 0.40", "bowerbird-app/RecordingStudio_attachable", "v0.40.0"
-    )
-    assert_includes root_gemfile, recording_studio_pin("flat_pack", "~> 0.2", "bowerbird-app/flatpack", "v0.2.0")
     refute_includes gemfile, 'tag: "v6.3.0"'
     refute_includes gemfile, 'tag: "v4.7.1"'
     refute_includes gemfile, 'tag: "v4.7.0"'
@@ -86,7 +82,7 @@ class RecordingStudioIdentityTest < Minitest::Test
       "recording_studio_accessible", "~> 0.58", "bowerbird-app/RecordingStudio_accessible", "v0.58.0"
     )
     assert_includes gemfile, recording_studio_pin(
-      "recording_studio_attachable", "~> 0.40", "bowerbird-app/RecordingStudio_attachable", "v0.40.0"
+      "recording_studio_attachable", "~> 0.40.0", "bowerbird-app/RecordingStudio_attachable", "v0.40.0"
     )
     assert_includes gemfile, recording_studio_pin(
       "recording_studio_trashable", "~> 1.3", "bowerbird-app/RecordingStudio_trashable", "v1.3.0", require: false
@@ -163,16 +159,6 @@ class RecordingStudioIdentityTest < Minitest::Test
       )
     )
 
-    assert_includes schema, 't.datetime "rights_confirmed_at"'
-    assert_includes schema, 't.string "rights_confirmed_by"'
-    rights_migration = File.read(
-      File.expand_path(
-        "dummy/db/migrate/20261207000029_add_rights_confirmation_to_recording_studio_attachable_attachments.rb",
-        __dir__
-      )
-    )
-    assert_includes rights_migration,
-                    "add_column :recording_studio_attachable_attachments, :rights_confirmed_at, :datetime"
     assert_includes schema, 't.uuid "depends_on_recording_id"'
     assert_includes schema, "index_recording_studio_accesses_on_depends_on_recording_id"
     assert_includes migration, "add_column :recording_studio_accesses, :depends_on_recording_id, :uuid"

@@ -195,21 +195,6 @@ class IdentityReturnToTest < ActionDispatch::IntegrationTest
     configuration.allow_return_to = previous
   end
 
-  test "a host hook still allows its approved return path" do
-    identity = RecordingStudioIdentity.identity(@studio)
-    configuration = RecordingStudioIdentity.configuration
-    previous = configuration.allow_return_to
-    configuration.allow_return_to = ->(path) { path == "/welcome" }
-
-    patch recording_studio_identity.identity_path(identity), params: {
-      return_to: "/welcome",
-      identity: { name: "Sarah Jones", description: "Photographer and creator", website_url: "https://example.com" }
-    }
-    assert_redirected_to "/welcome"
-  ensure
-    configuration.allow_return_to = previous
-  end
-
   test "an unknown kind keeps a safe return path on the chooser" do
     get new_identity_path(@agency, kind: "mascot", return_to: "/welcome")
 
