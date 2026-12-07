@@ -24,7 +24,6 @@ module RecordingStudioIdentity
       CurrentIdentity.register!(api)
       ImageActions.register!(api)
       ImageActionCopy.document_create_upload
-      RecordingStudioAttachable::Api.register!(apis: [api]) if defined?(::RecordingStudioAttachable::Api)
     end
 
     def register_type(api)

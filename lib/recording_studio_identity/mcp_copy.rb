@@ -44,8 +44,15 @@ module RecordingStudioIdentity
       register_actions
     end
 
-    def tool_names
-      (CRUD_OPERATIONS.keys + CURRENT + ACTIONS).map { |name| tool_name(name) }
+    def tool_names(api: nil)
+      actions = ACTIONS
+      if !api.nil? && defined?(::RecordingStudioApi)
+        actions = actions.select do |action|
+          ::RecordingStudioApi.lookup(api: api, recordable_type: TYPE, action: action)
+        end
+      end
+
+      (CRUD_OPERATIONS.keys + CURRENT + actions).map { |name| tool_name(name) }
     end
 
     def tool_name(name)
@@ -67,7 +74,14 @@ module RecordingStudioIdentity
     def register_actions
       return unless ::RecordingStudioMcp.respond_to?(:register_tool)
 
-      ACTIONS.each { |action| register_action_tool(action) }
+      ACTIONS.each do |action|
+        next if defined?(::RecordingStudioApi) &&
+                ::RecordingStudioApi.configuration.each_api.none? do |definition|
+                  ::RecordingStudioApi.lookup(api: definition.name, recordable_type: TYPE, action: action)
+                end
+
+        register_action_tool(action)
+      end
     end
 
     def register_current

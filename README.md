@@ -170,11 +170,11 @@ Hosts that mount Recording Studio MCP include the identity tool names on each na
 
 ```ruby
 RecordingStudioMcp.register_server(:public, api: :public) do
-  include_tools(*RecordingStudioIdentity::McpCopy.tool_names)
+  include_tools(*RecordingStudioIdentity::McpCopy.tool_names(api: :public))
 end
 
 RecordingStudioMcp.register_server(:operations, api: :operations, allow_sensitive: true) do
-  include_tools(*RecordingStudioIdentity::McpCopy.tool_names)
+  include_tools(*RecordingStudioIdentity::McpCopy.tool_names(api: :operations))
 end
 ```
 
