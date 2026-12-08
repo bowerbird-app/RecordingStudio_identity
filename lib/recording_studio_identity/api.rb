@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "api/identity_record_schema"
 require_relative "api/identity_resource"
 require_relative "api/image_actions"
 require_relative "api/current_identity"

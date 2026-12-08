@@ -6,6 +6,18 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
+## [0.14.7] - 2026-12-08
+
+### Changed
+
+- `identity_set_image`, `identity_remove_image`, `show_current_identity`, and `update_current_identity` document a 200 response. The schema is the identity record from show. Fields are `id`, `type`, `parent_id`, `root_id`, `created_at`, `updated_at`, `name`, `kind`, `description`, `website_url`, and `image_url`. OpenAPI and MCP read that same schema.
+
+### Upgrade notes
+
+Pin `v0.14.7`. There is no migration. Paths, tool names, and JSON bodies stay the same. Clients that read the output schema for these four operations now see the identity record fields.
+
+Compare [v0.14.6...v0.14.7](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.14.6...v0.14.7).
+
 ## [0.14.6] - 2026-12-07
 
 ### Changed

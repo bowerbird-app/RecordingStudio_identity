@@ -301,6 +301,53 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     assert_equal RecordingStudioIdentity::Identity::CREATE_FIELDS, RecordingStudioIdentity::Api::FIELDS
   end
 
+  test "image and current identity outputs document the identity record" do
+    identity = RecordingStudioIdentity.create(
+      @workspace, actor: @owner, kind: "person", name: "Ada",
+      description: "Mathematician", website_url: "https://ada.example"
+    )
+    shown = call(:get, "/identities/#{identity.id}", @editor_token)
+    set = call(
+      :post, "/identities/#{identity.id}/actions/identity_set_image", @editor_token,
+      signed_blob_id: signed_png_id(identity)
+    )
+    removed = call(:post, "/identities/#{identity.id}/actions/identity_remove_image", @editor_token)
+    current = call(:get, "/current_identity", @editor_token)
+    updated = call(:patch, "/current_identity", @editor_token, name: "Ada Lovelace")
+    record_keys = shown.keys.sort
+
+    assert_response :success, response.body
+    [set, removed, current, updated].each do |body|
+      assert_equal record_keys, body.keys.sort
+    end
+
+    %i[public operations].each do |api|
+      document = RecordingStudioApi::Services::OpenapiDocument.call(api: api)
+      show = document[:paths].find { |path, _verbs| path.end_with?("/identities/{id}") }.last.fetch("get")
+      documented = {
+        identity_set_image: image_operation(document, "identity_set_image"),
+        identity_remove_image: image_operation(document, "identity_remove_image"),
+        show_current_identity: current_identity_operation(document, "get"),
+        update_current_identity: current_identity_operation(document, "patch")
+      }
+      show_properties = response_properties(show)
+
+      documented.each do |name, operation|
+        assert_equal show_properties, response_properties(operation), "#{api} #{name}"
+        assert_equal record_keys, response_properties(operation).keys.sort, "#{api} #{name}"
+      end
+
+      {
+        identity_set_image: "workspace_set_image",
+        identity_remove_image: "workspace_remove_image",
+        show_current_identity: "show_current_identity",
+        update_current_identity: "update_current_identity"
+      }.each do |name, tool_name|
+        assert_equal show_properties, mcp_output_properties(api, tool_name), "#{api} #{name}"
+      end
+    end
+  end
+
   test "identity image docs name the upload, the recording id, and the Workspace group" do
     document = RecordingStudioApi::Services::OpenapiDocument.call
     set_image = image_operation(document, "identity_set_image")
@@ -465,8 +512,24 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
   end
 
   def response_property(operation, name)
-    properties = operation.dig(:responses, "200", "content", "application/json", "schema", "properties")
-    properties.fetch(name.to_s)
+    response_properties(operation).fetch(name.to_s)
+  end
+
+  def response_properties(operation)
+    operation.dig(:responses, "200", "content", "application/json", "schema", "properties")
+  end
+
+  def current_identity_operation(document, verb)
+    _path, verbs = document[:paths].find { |path, _verbs| path.end_with?("/current_identity") }
+    verbs.fetch(verb)
+  end
+
+  def mcp_output_properties(api, tool_name)
+    surface = RecordingStudioMcp::ToolSurface.for(api: api)
+    entry = surface.tool_entries.find { |item| item.definition[:name] == tool_name }
+    schema = entry.definition[:outputSchema]
+    properties = schema[:properties] || schema["properties"]
+    properties.deep_stringify_keys
   end
 
   def request_property(operation, name)
