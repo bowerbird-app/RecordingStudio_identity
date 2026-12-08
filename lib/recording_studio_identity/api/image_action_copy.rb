@@ -67,23 +67,23 @@ module RecordingStudioIdentity
         "A later set image revises that same attachment."
       ].join(" ")
 
-      def self.set_image
+      def self.documented_set(api)
         {
           title: "Set image",
           summary: "Store or replace the one picture on this workspace.",
           description: SET_IMAGE_DESCRIPTION,
           parameters: [IDENTITY_ID_PARAMETER],
-          responses: { "200" => { description: IDENTITY_JSON } }
+          responses: IdentityRecordSchema.response(IDENTITY_JSON, api: api)
         }
       end
 
-      def self.remove_image
+      def self.documented_remove(api)
         {
           title: "Remove image",
           summary: "Remove the picture from this workspace.",
           description: REMOVE_IMAGE_DESCRIPTION,
           parameters: [IDENTITY_ID_PARAMETER],
-          responses: { "200" => { description: IDENTITY_JSON } }
+          responses: IdentityRecordSchema.response(IDENTITY_JSON, api: api)
         }
       end
 

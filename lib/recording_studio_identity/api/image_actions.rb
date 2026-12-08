@@ -15,12 +15,13 @@ module RecordingStudioIdentity
 
       def register_set_image(api)
         register_action(
-          api, :identity_set_image, SetImage, ImageActionCopy.signed_blob_contract, ImageActionCopy.set_image
+          api, :identity_set_image, SetImage,
+          ImageActionCopy.signed_blob_contract, ImageActionCopy.documented_set(api)
         )
       end
 
       def register_remove_image(api)
-        register_action(api, :identity_remove_image, RemoveImage, nil, ImageActionCopy.remove_image)
+        register_action(api, :identity_remove_image, RemoveImage, nil, ImageActionCopy.documented_remove(api))
       end
 
       def register_action(api, name, handler, input_contract, openapi)

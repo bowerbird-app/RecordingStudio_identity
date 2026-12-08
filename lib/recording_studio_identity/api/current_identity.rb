@@ -74,17 +74,18 @@ module RecordingStudioIdentity
           http_verb: verb,
           path: PATH,
           handler: handler,
-          openapi: openapi_for(name),
+          openapi: openapi_for(name, api),
           input_contract: contract
         )
       end
 
-      def openapi_for(name)
+      def openapi_for(name, api)
         copy = McpCopy::CurrentCopy::CURRENT_COPY.fetch(name)
         {
           summary: copy.fetch(:title),
           description: copy.fetch(:description),
-          tags: DocsTag.list
+          tags: DocsTag.list,
+          responses: IdentityRecordSchema.response(copy.fetch(:output), api: api)
         }
       end
 
