@@ -6,6 +6,21 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
+## [0.15.0] - 2026-12-11
+
+### Changed
+
+- Edit and create forms show Name above Type.
+- The identity screens no longer delete an identity. The trash button, `DELETE /identities/:id`, and `IdentitiesController#destroy` are gone. `trashable:` still controls trashing from code. Restore stays for an identity that is already in the trash.
+- Saving a picture posts the file with the form. `FlatPack::ImageInput` does not emit `flat-pack:file-input:change`, so the direct-upload controller never received a file, the form was not multipart, and update ignored a posted file. Update and create store a posted image file, including when a picture is already saved. A signed blob is still accepted.
+- When `config.active_storage.variant_processor` is unset and the host bundle includes `ruby-vips` and `image_processing`, the engine selects `:vips`. Rails otherwise defaults to mini_magick. If that gem is missing, Active Storage leaves the transformer unset and every avatar preview raises `NoMethodError`.
+
+### Upgrade notes
+
+Pin `v0.15.0`. There is no migration. `DELETE /recording_studio_identity/identities/:id` is not a route. featured_in is the only host app whose Gemfile depends on this gem. Recording Studio Press Centers and Presskits depend on the gem and are addons, not hosts. Avatar previews need libvips on the host. featured_in already installs libvips, `ruby-vips`, and `image_processing`, and does not set `config.active_storage.variant_processor`. This version selects `:vips` for that setup. A host that set the processor keeps its setting.
+
+Compare [v0.14.7...v0.15.0](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.14.7...v0.15.0).
+
 ## [0.14.7] - 2026-12-08
 
 ### Changed

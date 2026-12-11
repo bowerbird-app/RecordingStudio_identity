@@ -169,6 +169,17 @@ module RecordingStudioIdentity
       ActiveSupport.on_load(:action_view) { include RecordingStudioIdentity::DisplayHelper }
     end
 
+    # Avatar previews are Active Storage variants. An unset processor becomes
+    # mini_magick. A host that ships ruby-vips and libvips, and not mini_magick,
+    # then has no transformer, and every preview raises. Choose vips when the
+    # host has not picked a processor and those gems are installed.
+    initializer "recording_studio_identity.variant_processor", before: "active_storage.configs" do |app|
+      next if app.config.active_storage.variant_processor
+      next unless Gem.loaded_specs.key?("ruby-vips") && Gem.loaded_specs.key?("image_processing")
+
+      app.config.active_storage.variant_processor = :vips
+    end
+
     initializer "recording_studio_identity.api" do
       config.to_prepare { Api.register! }
     end

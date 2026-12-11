@@ -4,7 +4,7 @@ The engine is mounted at the configured mount path, /recording_studio_identity b
 
 Next steps:
 
-1. Install Attachable with `bin/rails generate recording_studio_attachable:install`. It mounts Attachable for image previews, pins its Stimulus controllers and `@rails/activestorage`, and starts Active Storage.
+1. Install Attachable with `bin/rails generate recording_studio_attachable:install`. It mounts Attachable for image previews, pins its Stimulus controllers and `@rails/activestorage`, and starts Active Storage. The identity form posts the picture with Save. A signed blob is still accepted. Install libvips so avatar previews can be processed. When `config.active_storage.variant_processor` is unset and the bundle includes `ruby-vips` and `image_processing`, this gem selects `:vips`.
 2. Pin direct upload in `config/importmap.rb`:
 
 ```ruby

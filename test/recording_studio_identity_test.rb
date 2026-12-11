@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioIdentityTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.14.7", ::RecordingStudioIdentity::VERSION
+    assert_equal "0.15.0", ::RecordingStudioIdentity::VERSION
   end
 
   def test_engine_exists
@@ -214,7 +214,7 @@ class RecordingStudioIdentityTest < Minitest::Test
     refute File.exist?(File.expand_path("../lib/recording_studio_identity/services/base_service.rb", __dir__))
     refute File.exist?(File.expand_path("../lib/recording_studio_identity/services/example_service.rb", __dir__))
     notes = File.read(File.expand_path("../MIGRATION_NOTES.md", __dir__))
-    assert_includes notes, "## 0.14.7"
+    assert_includes notes, "## 0.15.0"
     assert_includes notes, "There is no migration."
     refute File.exist?(File.expand_path("../docs/#{%w[gem template].join('_')}", __dir__))
   end

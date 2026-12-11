@@ -49,7 +49,7 @@ module RecordingStudioIdentity
         signed_blob_id: submitted_image_blob_id,
         **identity_params
       )
-      import_posted_image!(identity) if submitted_image_blob_id.blank?
+      apply_submitted_image!(identity) if submitted_image_blob_id.blank?
       redirect_to_saved_identity(identity, notice: flash_was_added(identity))
     rescue ImageRejected => e
       if identity
@@ -82,11 +82,7 @@ module RecordingStudioIdentity
 
     def update
       identity = RecordingStudioIdentity.update(@identity, actor: current_identity_actor, **update_params)
-      if (blob_id = submitted_image_blob_id)
-        RecordingStudioIdentity.set_image(identity, signed_blob_id: blob_id, actor: current_identity_actor)
-      elsif remove_submitted_image?
-        RecordingStudioIdentity.remove_image(identity, actor: current_identity_actor)
-      end
+      apply_submitted_image!(identity)
       redirect_to_saved_identity(identity, notice: flash_was_saved(identity))
     rescue Invalid => e
       @record = e.record
@@ -95,22 +91,6 @@ module RecordingStudioIdentity
     rescue ImageRejected => e
       redirect_to edit_identity_path(@identity, **return_to_params),
                   alert: user_message(e), status: :see_other
-    end
-
-    def destroy
-      unless identity_kept?(@identity)
-        return redirect_to recording_identities_path(@identity.parent_recording_id),
-                           notice: flash_in_trash(@identity), status: :see_other
-      end
-
-      unless RecordingStudioIdentity.trashable?(@identity)
-        return redirect_to identity_path(@identity), alert: flash_cant_trash(@identity), status: :see_other
-      end
-
-      authorize_identity!(:trash, @identity)
-      @identity.recording_studio_trashable_trash!(actor: current_identity_actor)
-      redirect_to recording_identities_path(@identity.parent_recording_id),
-                  notice: flash_in_trash(@identity), status: :see_other
     end
 
     def restore
@@ -190,17 +170,21 @@ module RecordingStudioIdentity
       RecordingStudioIdentity.category(kind)
     end
 
-    def import_posted_image!(identity)
-      return unless uploaded_image_file?
-
-      file = image_param[:file]
-      RecordingStudioIdentity.import_image(
-        identity,
-        io: file,
-        filename: file.original_filename,
-        content_type: file.content_type,
-        actor: current_identity_actor
-      )
+    def apply_submitted_image!(identity)
+      if (blob_id = submitted_image_blob_id)
+        RecordingStudioIdentity.set_image(identity, signed_blob_id: blob_id, actor: current_identity_actor)
+      elsif uploaded_image_file?
+        file = image_param[:file]
+        RecordingStudioIdentity.attach_file(
+          identity,
+          io: file,
+          filename: file.original_filename,
+          content_type: file.content_type,
+          actor: current_identity_actor
+        )
+      elsif remove_submitted_image?
+        RecordingStudioIdentity.remove_image(identity, actor: current_identity_actor)
+      end
     end
 
     def submitted_image_blob_id
@@ -248,14 +232,6 @@ module RecordingStudioIdentity
 
     def flash_was_saved(identity)
       identity_copy("flashes.was_saved", name: identity.recordable.name)
-    end
-
-    def flash_in_trash(identity)
-      identity_copy("flashes.in_trash", name: identity.recordable.name)
-    end
-
-    def flash_cant_trash(identity)
-      identity_copy("flashes.cant_trash", name: identity.recordable.name)
     end
 
     def flash_was_restored(identity)

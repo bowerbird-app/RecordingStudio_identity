@@ -7,6 +7,8 @@ The engine has been mounted at /recording_studio_identity in your application.
 If you use Tailwind CSS:
 1. Run 'bin/rails tailwindcss:build' to rebuild your CSS with RecordingStudioIdentity styles
 
+Image upload posts the picture with the identity form. It also accepts a signed blob from Attachable. Avatar previews need libvips. When `config.active_storage.variant_processor` is unset and the bundle includes `ruby-vips` and `image_processing`, this gem selects `:vips`.
+
 Image upload needs Attachable and these importmap pins:
 
     pin "@rails/activestorage", to: "activestorage.esm.js"

@@ -1,9 +1,13 @@
 # Upgrade notes
 
-## 0.14.7
+## 0.15.0
 
-Bump to `0.14.7`. Previous is `0.14.6`. There is no migration.
+Bump to `0.15.0`. Previous is `0.14.7`. There is no migration.
 
-`identity_set_image`, `identity_remove_image`, `show_current_identity`, and `update_current_identity` document a 200 identity record. The fields match show: `id`, `type`, `parent_id`, `root_id`, `created_at`, `updated_at`, `name`, `kind`, `description`, `website_url`, and `image_url`. Paths, tool names, and JSON bodies stay the same.
+Name is above Type on the edit and create forms. The identity screens no longer delete an identity: the trash button and `DELETE /identities/:id` are gone. `trashable:` still controls trashing from code. Restore stays.
+
+Saving a picture posts the file with the form. A signed blob is still accepted.
+
+Avatar previews need libvips. When `config.active_storage.variant_processor` is unset and the bundle includes `ruby-vips` and `image_processing`, this gem selects `:vips`. A host that set the processor keeps that setting. featured_in already installs libvips, `ruby-vips`, and `image_processing`, and does not set the processor.
 
 Earlier upgrade notes are in `CHANGELOG.md`.
