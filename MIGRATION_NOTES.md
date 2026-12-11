@@ -10,4 +10,6 @@ Saving a picture posts the file with the form. A signed blob is still accepted.
 
 Avatar previews need libvips. When `config.active_storage.variant_processor` is unset and the bundle includes `ruby-vips` and `image_processing`, this gem selects `:vips`. A host that set the processor keeps that setting. featured_in already installs libvips, `ruby-vips`, and `image_processing`, and does not set the processor.
 
+Page headings store the raw title. The default layout escapes it once. An apostrophe in a name shows as an apostrophe in the heading and the browser tab.
+
 Earlier upgrade notes are in `CHANGELOG.md`.

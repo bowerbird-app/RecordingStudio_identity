@@ -330,6 +330,39 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     assert_equal :vips, ActiveStorage.variant_processor
   end
 
+  test "an apostrophe in the name is escaped once in the heading and the tab title" do
+    identity = RecordingStudioIdentity.identity(@studio)
+    RecordingStudioIdentity.update(identity, actor: @user, name: "Marco's space")
+
+    get recording_studio_identity.identity_path(identity)
+
+    assert_response :success
+    assert_identity_text "h1", "Marco's space"
+    assert_identity_text "title", "Marco's space"
+    refute_includes response.body, "&amp;#39;"
+
+    get recording_studio_identity.edit_identity_path(identity)
+
+    assert_response :success
+    assert_select "input[name='identity[name]'][value=?]", "Marco's space"
+    assert_identity_text "title", "Edit press profile"
+    refute_includes css_select("input[name='identity[name]']").first["value"], "&#39;"
+    refute_includes response.body, "&amp;#39;"
+
+    get recording_studio_identity.recording_identities_path(@studio)
+
+    assert_response :success
+    assert_identity_text "h2", "Marco's space"
+    assert_identity_text "title", "Press profiles"
+
+    RecordingStudioIdentity.update(identity, actor: @user, name: "Marco's <i>space</i>")
+    get recording_studio_identity.identity_path(identity)
+
+    assert_response :success
+    assert_identity_text "h1", "Marco's <i>space</i>"
+    refute_includes response.body, "<i>space</i>"
+  end
+
   test "trash and restore keep the one slot" do
     with_trashable_identities(Workspace, true) do
       trash_and_restore_the_one_slot
@@ -538,6 +571,16 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     assert_includes body, "sm:grid-cols-2"
     assert_includes body, "justify-start"
     refute_includes body, "peer-checked"
+  end
+
+  def assert_identity_text(selector, text)
+    nodes = css_select(selector)
+    refute_empty nodes
+    nodes.each do |node|
+      assert_equal text, node.text
+      refute_includes node.text, "&#39;"
+      refute_includes node.text, "&amp;#39;"
+    end
   end
 
   def assert_continue_spans_the_form(body)

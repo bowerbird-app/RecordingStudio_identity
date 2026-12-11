@@ -1,6 +1,6 @@
 <% many = @allowance == :many %>
 <% heading = identity_t("titles.index") %>
-<% content_for :title, heading %>
+<% identity_page_heading heading %>
 <% home_path = identity_home_path %>
 <% if home_path %>
   <% flat_pack_page_nav(

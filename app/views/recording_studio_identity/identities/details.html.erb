@@ -1,8 +1,7 @@
 <% return_path = identity_return_to %>
 <% list_path = recording_identities_path(@parent) %>
 <% back_path = return_path || (@categories.one? ? list_path : new_recording_identity_path(@parent)) %>
-<% content_for :title, identity_t("titles.add") %>
-<% content_for :subtitle, @category&.label %>
+<% identity_page_heading identity_t("titles.add"), @category&.label %>
 <% flat_pack_page_nav(
   round: true,
   style: :default,

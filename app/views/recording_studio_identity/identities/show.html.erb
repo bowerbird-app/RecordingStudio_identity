@@ -1,8 +1,7 @@
 <% name = @identity.recordable.name %>
 <% record = @identity.recordable %>
 <% can_update = identity_can?(:update, @identity) %>
-<% content_for :title, name %>
-<% content_for :subtitle, identity_category_label(@identity) %>
+<% identity_page_heading name, identity_category_label(@identity) %>
 <% flat_pack_page_nav(
   round: true,
   style: :default,

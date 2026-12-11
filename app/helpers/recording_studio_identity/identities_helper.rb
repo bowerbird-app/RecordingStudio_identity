@@ -16,6 +16,15 @@ module RecordingStudioIdentity
       recording.present? && RecordingStudio::Recording.kept.exists?(recording.id)
     end
 
+    # The default layout reads these with `content_for(...).to_s.strip`, which
+    # drops HTML safety, then the title tag and PageTitle escape again.
+    # `content_for` append would escape first. `flush: true` stores the raw
+    # string, so the layout escapes it once.
+    def identity_page_heading(title, subtitle = nil)
+      content_for :title, title.to_s, flush: true
+      content_for :subtitle, subtitle.to_s, flush: true if subtitle.present?
+    end
+
     def identity_t(key, **)
       RecordingStudioIdentity::Copy.t(key, **)
     end
