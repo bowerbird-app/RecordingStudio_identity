@@ -11,14 +11,14 @@ Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 ### Changed
 
 - Edit and create forms show Name above Type.
-- The identity screens no longer delete an identity. The trash button, `DELETE /identities/:id`, and `IdentitiesController#destroy` are gone. `trashable:` still controls trashing from code. Restore stays for an identity that is already in the trash.
+- `config.allow_identity_deletion` defaults to true. Edit still shows the trash button, and `DELETE /identities/:id` still moves the identity to the trash. Set it to false and the button is not rendered. Delete is forbidden, and the identity stays. `trashable:` is unchanged.
 - Saving a picture posts `identity[image]` with the rest of the identity fields. The edit form used to post an empty hidden `image[signed_blob_id]` and was not multipart, so the file never left the browser and direct upload never ran. A blank signed blob does not change the picture. A signed blob that does not resolve, or a file the server rejects, renders the form with the error instead of a successful redirect. A real signed blob is still accepted.
 - When `config.active_storage.variant_processor` is unset and the host bundle includes `ruby-vips` and `image_processing`, the engine selects `:vips`. Rails otherwise defaults to mini_magick. If that gem is missing, Active Storage leaves the transformer unset and every avatar preview raises `NoMethodError`.
 - Identity page headings pass the raw string into `content_for` with `flush: true`. A plain `content_for` append escapes the string, and the default layout's `.to_s.strip` drops HTML safety, so the title tag and `FlatPack::PageTitle` escape it again. A name such as Marco's space showed as `Marco&#39;s space` in the heading and the browser tab.
 
 ### Upgrade notes
 
-Pin `v0.15.0`. There is no migration. `DELETE /recording_studio_identity/identities/:id` is not a route. featured_in is the only host app whose Gemfile depends on this gem. Recording Studio Press Centers and Presskits depend on the gem and are addons, not hosts. Avatar previews need libvips on the host. featured_in already installs libvips, `ruby-vips`, and `image_processing`, and does not set `config.active_storage.variant_processor`. This version selects `:vips` for that setup. A host that set the processor keeps its setting.
+Pin `v0.15.0`. There is no migration. Leave `config.allow_identity_deletion` unset to keep deletion. A host that does not want the trash button sets it to false. featured_in does that in its own release. Avatar previews need libvips on the host. featured_in already installs libvips, `ruby-vips`, and `image_processing`, and does not set `config.active_storage.variant_processor`. This version selects `:vips` for that setup. A host that set the processor keeps its setting.
 
 Compare [v0.14.7...v0.15.0](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.14.7...v0.15.0).
 

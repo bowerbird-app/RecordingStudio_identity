@@ -17,7 +17,7 @@ pin_all_from RecordingStudioAttachable::Engine.root.join("app/javascript/control
 
 3. Install the engine migrations with `bin/rails generate recording_studio_identity:migrations`.
 4. Apply the migrations with `bin/rails db:migrate`.
-5. Review `config/initializers/recording_studio_identity.rb`. Add `config/recording_studio_identity.yml` when a setting changes by environment.
+5. Review `config/initializers/recording_studio_identity.rb`. `config.allow_identity_deletion` defaults to true. Set it to false to hide the trash button and refuse delete. Add `config/recording_studio_identity.yml` when a setting changes by environment.
 6. Run `bin/rails tailwindcss:build` if you use Tailwind CSS.
 7. Mount routes are added at the configured mount path. Adjust auth, layout, and current actor integration to match your host app.
 8. Keep strict recordable declarations enabled and add `recording_studio_recordable(...)` to every configured recordable before running `RecordingStudio.validate_recordable_declarations!`.

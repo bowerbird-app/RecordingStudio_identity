@@ -20,6 +20,10 @@ RecordingStudioIdentity.configure do |config|
   #   continue_label: "Continue"
   # }
   #
+  # Defaults to true. Set false to hide the trash button and refuse
+  # DELETE /identities/:id. The identity stays.
+  # config.allow_identity_deletion = false
+  #
   # Optional. The screens already allow a relative return_to that starts with
   # one slash. Return false to ignore that path.
   # config.allow_return_to = ->(path) { path.start_with?("/onboarding") }

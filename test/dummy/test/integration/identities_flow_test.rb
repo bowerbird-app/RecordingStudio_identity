@@ -145,12 +145,8 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     agency_identity = RecordingStudioIdentity.identities(@agency).find { |item| item.recordable.name == "Northwind" }
     get recording_studio_identity.edit_identity_path(agency_identity)
     assert_response :success
-    assert_select "[data-controller~='flat-pack--trash-button']", count: 0
+    assert_edit_trash_button(response.body, agency_identity)
     assert_identity_form_order(response.body, removable: false)
-
-    delete recording_studio_identity.identity_path(agency_identity)
-    assert_response :not_found
-    assert_nil agency_identity.reload.trashed_at
 
     patch recording_studio_identity.identity_path(identity), params: {
       identity: { name: "Sarah Jones", description: "Photographer and creator", website_url: "https://example.com" }
@@ -409,6 +405,35 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "<i>space</i>"
   end
 
+  test "allow_identity_deletion true shows the trash button and destroy trashes" do
+    with_identity_deletion(true) do
+      identity = RecordingStudioIdentity.identities(@agency).find { |item| item.recordable.name == "Northwind" }
+
+      get recording_studio_identity.edit_identity_path(identity)
+      assert_response :success
+      assert_edit_trash_button(response.body, identity)
+
+      delete recording_studio_identity.identity_path(identity)
+      assert_redirected_to recording_studio_identity.recording_identities_path(@agency)
+      assert identity.reload.trashed_at
+    end
+  end
+
+  test "allow_identity_deletion false hides the trash button and refuses destroy" do
+    with_identity_deletion(false) do
+      identity = RecordingStudioIdentity.identities(@agency).find { |item| item.recordable.name == "Northwind" }
+
+      get recording_studio_identity.edit_identity_path(identity)
+      assert_response :success
+      assert_select "[data-controller~='flat-pack--trash-button']", count: 0
+
+      delete recording_studio_identity.identity_path(identity)
+      assert_response :forbidden
+      assert_nil identity.reload.trashed_at
+      assert RecordingStudio::Recording.exists?(identity.id)
+    end
+  end
+
   test "trash and restore keep the one slot" do
     with_trashable_identities(Workspace, true) do
       trash_and_restore_the_one_slot
@@ -418,7 +443,8 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
   def trash_and_restore_the_one_slot
     identity = RecordingStudioIdentity.identity(@studio)
 
-    identity.recording_studio_trashable_trash!(actor: @user)
+    delete recording_studio_identity.identity_path(identity)
+    assert_redirected_to recording_studio_identity.recording_identities_path(@studio)
     assert identity.reload.trashed_at
 
     get recording_studio_identity.recording_identities_path(@studio)
@@ -446,8 +472,13 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller~='flat-pack--trash-button']", count: 0
 
     delete recording_studio_identity.identity_path(identity)
-    assert_response :not_found
+    assert_redirected_to recording_studio_identity.identity_path(identity)
     assert_nil identity.reload.trashed_at
+
+    follow_redirect!
+    assert_includes response.body, "Sarah Jones"
+    assert_includes response.body, "moved to the trash"
+    assert_select "[data-controller~='flat-pack--trash-button']", count: 0
 
     patch recording_studio_identity.identity_path(identity), params: {
       identity: { name: "Sarah Jones", description: "Still the press profile", website_url: "https://example.com" }
@@ -571,6 +602,15 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     assert_equal page.id, helpers.identity_recording_name(RecordingStudio::Recording.new(id: page.id))
   end
 
+  def with_identity_deletion(allowed)
+    configuration = RecordingStudioIdentity.configuration
+    previous = configuration.allow_identity_deletion
+    configuration.allow_identity_deletion = allowed
+    yield
+  ensure
+    configuration.allow_identity_deletion = previous
+  end
+
   def with_trashable_identities(type, enabled)
     previous = RecordingStudio.capability_options(:identities, for: type).to_h.symbolize_keys
     RecordingStudio.set_capability_options(:identities, on: type, **previous, trashable: enabled)
@@ -596,6 +636,35 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     refute_nil page_nav
     assert_nil page_nav.css("a").find { |node| node.text.include?("+ Press profile") }
     refute_nil page_nav.at_css("a[href='/']")
+  end
+
+  def assert_edit_trash_button(body, identity)
+    document = Nokogiri::HTML(body)
+    assert_nil document.at_css(".fp-top-nav__right [data-controller~='flat-pack--trash-button']")
+
+    identity_form = document.css("form").find { |node| node.at_css("[name='identity[name]']") }
+    refute_nil identity_form
+    assert_nil identity_form.at_css("[data-controller~='flat-pack--trash-button']")
+
+    control = document.at_css("[data-controller~='flat-pack--trash-button']")
+    refute_nil control
+    assert_equal "left", control["data-fp-expand"]
+    assert_includes control.parent["class"].to_s, "justify-end"
+
+    row = control.ancestors("div").find { |node| node["class"].to_s.include?("md:grid-cols-2") }
+    refute_nil row
+    save = row.css("button").find { |button| button.text.include?("Save") }
+    refute_nil save
+    cancel = row.css("a").find { |node| node.text.include?("Cancel") }
+    refute_nil cancel
+
+    trash_form = control.at_css("form")
+    refute_nil trash_form
+    assert_equal recording_studio_identity.identity_path(identity), trash_form["action"]
+    method = trash_form.at_css("input[name='_method']")
+    refute_nil method
+    assert_equal "delete", method["value"]
+    assert_nil document.at_css("#delete-identity")
   end
 
   def assert_category_kind_radios(body)

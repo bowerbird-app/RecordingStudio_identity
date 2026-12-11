@@ -9,6 +9,8 @@ If you use Tailwind CSS:
 
 Image upload posts the picture with the identity form. It also accepts a signed blob from Attachable. Avatar previews need libvips. When `config.active_storage.variant_processor` is unset and the bundle includes `ruby-vips` and `image_processing`, this gem selects `:vips`.
 
+`config.allow_identity_deletion` defaults to true. Set it to false to hide the trash button and refuse delete.
+
 Image upload needs Attachable and these importmap pins:
 
     pin "@rails/activestorage", to: "activestorage.esm.js"

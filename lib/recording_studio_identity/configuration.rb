@@ -2,7 +2,8 @@
 
 module RecordingStudioIdentity
   class Configuration
-    attr_reader :hooks, :categories, :layout, :allow_return_to, :image_view_policy, :current_identity_tag
+    attr_reader :hooks, :categories, :layout, :allow_return_to, :allow_identity_deletion,
+                :image_view_policy, :current_identity_tag
     attr_writer :label, :plural_label
 
     def initialize
@@ -13,6 +14,7 @@ module RecordingStudioIdentity
       @plural_label = nil
       @layout = nil
       @allow_return_to = nil
+      @allow_identity_deletion = true
       @image_view_policy = nil
       @current_identity_tag = "Workspace"
     end
@@ -26,6 +28,12 @@ module RecordingStudioIdentity
 
     def layout=(value)
       @layout = RecordingStudio::Layout.accept(value)
+    end
+
+    def allow_identity_deletion=(value)
+      raise ArgumentError, "allow_identity_deletion must be true or false" unless [true, false].include?(value)
+
+      @allow_identity_deletion = value
     end
 
     def allow_return_to=(checker)
@@ -91,7 +99,7 @@ module RecordingStudioIdentity
         creation: creation.to_h,
         hooks_registered: hooks.instance_variable_get(:@registry).transform_values(&:size),
         layout: layout,
-        allow_return_to: allow_return_to,
+        allow_return_to: allow_return_to, allow_identity_deletion: allow_identity_deletion,
         image_view_policy: image_view_policy, current_identity_tag: current_identity_tag
       }
     end

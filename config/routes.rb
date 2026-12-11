@@ -5,7 +5,7 @@ RecordingStudioIdentity::Engine.routes.draw do
     resources :identities, only: %i[index new create]
   end
 
-  resources :identities, only: %i[show edit update] do
+  resources :identities, only: %i[show edit update destroy] do
     member do
       post :restore
       patch :image, action: :set_image
