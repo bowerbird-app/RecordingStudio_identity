@@ -52,12 +52,7 @@ module RecordingStudioIdentity
       apply_submitted_image!(identity) if submitted_image_blob_id.blank?
       redirect_to_saved_identity(identity, notice: flash_was_added(identity))
     rescue ImageRejected => e
-      if identity
-        redirect_to identity_path(identity), alert: user_message(e), status: :see_other
-      else
-        redirect_to new_recording_identity_path(@parent, **return_to_params),
-                    alert: user_message(e), status: :see_other
-      end
+      render_rejected_image(identity, e)
     rescue Invalid => e
       @record = e.record
       @categories = RecordingStudioIdentity.categories
@@ -89,8 +84,7 @@ module RecordingStudioIdentity
       @category = RecordingStudioIdentity.category(@record.kind)
       render :edit, status: :unprocessable_content
     rescue ImageRejected => e
-      redirect_to edit_identity_path(@identity, **return_to_params),
-                  alert: user_message(e), status: :see_other
+      render_rejected_image(identity || @identity, e)
     end
 
     def restore
@@ -170,11 +164,28 @@ module RecordingStudioIdentity
       RecordingStudioIdentity.category(kind)
     end
 
+    def render_rejected_image(identity, error)
+      message = user_message(error)
+      if identity
+        @identity = identity
+        @record = identity.recordable
+        @record.errors.add(:base, message)
+        @category = RecordingStudioIdentity.category_for(identity)
+        render :edit, status: :unprocessable_content
+      else
+        @record = Identity.new(identity_params)
+        @record.errors.add(:base, message)
+        @categories = RecordingStudioIdentity.categories
+        @category = RecordingStudioIdentity.category(@record.kind) || @categories.first
+        @idempotency_key = string_param(:idempotency_key) || SecureRandom.uuid
+        render :details, status: :unprocessable_content
+      end
+    end
+
     def apply_submitted_image!(identity)
       if (blob_id = submitted_image_blob_id)
         RecordingStudioIdentity.set_image(identity, signed_blob_id: blob_id, actor: current_identity_actor)
-      elsif uploaded_image_file?
-        file = image_param[:file]
+      elsif (file = uploaded_image_file)
         RecordingStudioIdentity.attach_file(
           identity,
           io: file,
@@ -188,20 +199,30 @@ module RecordingStudioIdentity
     end
 
     def submitted_image_blob_id
-      blob_id = string_param(:image, :signed_blob_id)
+      blob_id = string_param(:identity, :signed_blob_id) || string_param(:image, :signed_blob_id)
       return if blob_id.blank?
-      return blob_id unless image_param.key?(:file)
-      return blob_id if uploaded_image_file?
+      return if posted_file_key? && uploaded_image_file.nil?
 
-      nil
+      blob_id
     end
 
     def remove_submitted_image?
-      string_param(:image, :remove) == "1" && submitted_image_blob_id.blank?
+      removed = string_param(:identity, :remove_image) || string_param(:image, :remove)
+      removed == "1" && submitted_image_blob_id.blank?
     end
 
-    def uploaded_image_file?
-      file = image_param[:file]
+    def uploaded_image_file
+      [params.dig(:identity, :image), image_param[:file]].find { |file| uploaded_file?(file) }
+    end
+
+    def posted_file_key?
+      identity = params[:identity]
+      image = params[:image]
+      (identity.is_a?(ActionController::Parameters) && identity.key?(:image)) ||
+        (image.is_a?(ActionController::Parameters) && image.key?(:file))
+    end
+
+    def uploaded_file?(file)
       file.respond_to?(:original_filename) && file.original_filename.present?
     end
 
@@ -211,11 +232,16 @@ module RecordingStudioIdentity
     end
 
     def identity_params
-      params.expect(identity: Identity::CREATE_FIELDS).to_h.symbolize_keys
+      identity_fields(Identity::CREATE_FIELDS)
     end
 
     def update_params
-      params.expect(identity: Identity::UPDATE_FIELDS).to_h.symbolize_keys
+      identity_fields(Identity::UPDATE_FIELDS)
+    end
+
+    def identity_fields(allowed)
+      permitted = params.expect(identity: allowed + %i[image signed_blob_id remove_image])
+      permitted.except(:image, :signed_blob_id, :remove_image).to_h.symbolize_keys
     end
 
     def user_message(error)

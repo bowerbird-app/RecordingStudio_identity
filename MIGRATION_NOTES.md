@@ -6,7 +6,7 @@ Bump to `0.15.0`. Previous is `0.14.7`. There is no migration.
 
 Name is above Type on the edit and create forms. The identity screens no longer delete an identity: the trash button and `DELETE /identities/:id` are gone. `trashable:` still controls trashing from code. Restore stays.
 
-Saving a picture posts the file with the form. A signed blob is still accepted.
+Saving a picture posts `identity[image]` on the multipart identity form. The empty `image[signed_blob_id]` field is gone. A signed blob that does not resolve renders the form with the error. A real signed blob is still accepted.
 
 Avatar previews need libvips. When `config.active_storage.variant_processor` is unset and the bundle includes `ruby-vips` and `image_processing`, this gem selects `:vips`. A host that set the processor keeps that setting. featured_in already installs libvips, `ruby-vips`, and `image_processing`, and does not set the processor.
 

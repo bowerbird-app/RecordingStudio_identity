@@ -2,16 +2,6 @@
 
 module RecordingStudioIdentity
   module IdentitiesHelper
-    IMAGE_UPLOAD_CONTROLLER = "recording-studio-attachable--attachment-revision-upload"
-    IMAGE_UPLOAD_OPTIONS = %i[
-      allowed_content_types
-      max_file_size
-      image_processing_enabled
-      image_processing_max_width
-      image_processing_max_height
-      image_processing_quality
-    ].freeze
-
     def identity_kept?(recording)
       recording.present? && RecordingStudio::Recording.kept.exists?(recording.id)
     end
@@ -79,46 +69,20 @@ module RecordingStudioIdentity
       RecordingStudioIdentity.category_for(identity)&.label || identity.recordable.kind
     end
 
-    def identity_image_form_data(auto_submit: false, identity: nil)
-      options = identity_image_upload_options
-      values = {
-        direct_upload_url: identity && recording_studio_attachable.recording_direct_uploads_path(identity),
-        signed_blob_field_name: "image[signed_blob_id]",
-        auto_submit: auto_submit,
-        **options.except(:allowed_content_types)
-      }
-      prefix = IMAGE_UPLOAD_CONTROLLER.tr("-", "_")
-
-      { controller: IMAGE_UPLOAD_CONTROLLER, action: "submit->#{IMAGE_UPLOAD_CONTROLLER}#handleSubmit" }
-        .merge(values.compact.transform_keys { |key| :"#{prefix}_#{key}_value" })
-    end
-
     def identity_image_accept
-      Array(identity_image_upload_options[:allowed_content_types]).join(",")
-    end
-
-    def identity_form_data(include_image:, identity: nil)
-      upload = include_image ? identity_image_form_data(auto_submit: false, identity: identity) : {}
-      controllers = ["flat-pack--unsaved-changes", upload.delete(:controller)].compact
-      actions = [upload.delete(:action)].compact
-      upload[:controller] = controllers.join(" ")
-      upload[:action] = actions.join(" ") if actions.any?
-      upload
-    end
-
-    def identity_submit_data(include_image:)
-      data = { "flat-pack--unsaved-changes-target" => "submit" }
-      data[:recording_studio_attachable__attachment_revision_upload_target] = "submitButton" if include_image
-      data
-    end
-
-    private
-
-    def identity_image_upload_options
       configured = RecordingStudio.capability_options(:attachable, for: Identity.name).to_h
-      IMAGE_UPLOAD_OPTIONS.index_with do |option|
-        configured.fetch(option) { RecordingStudioAttachable.configuration.public_send(option) }
+      types = configured.fetch(:allowed_content_types) do
+        RecordingStudioAttachable.configuration.allowed_content_types
       end
+      Array(types).join(",")
+    end
+
+    def identity_form_data
+      { controller: "flat-pack--unsaved-changes" }
+    end
+
+    def identity_submit_data
+      { "flat-pack--unsaved-changes-target" => "submit" }
     end
   end
 end

@@ -4,22 +4,12 @@
 <% src = image && authorized_attachment_preview_path(image, :square_med) %>
 <% alt = display_name && identity_t("image.alt", name: display_name) %>
 <%= render FlatPack::ImageInput::Component.new(
-  name: "image[file]",
+  name: "identity[image]",
   src: src,
   alt: alt,
   shape: :circle,
   size: :xl,
   accept: identity_image_accept,
-  remove_name: (image ? "image[remove]" : nil),
-  input_attributes: {
-    data: {
-      recording_studio_attachable__attachment_revision_upload_target: "fileInput",
-      action: "change->recording-studio-attachable--attachment-revision-upload#fileSelected"
-    }
-  },
+  remove_name: (image ? "identity[remove_image]" : nil),
   data: { testid: "identity-image-field" }
-) do %>
-  <%= hidden_field_tag "image[signed_blob_id]", "",
-        id: nil,
-        data: { recording_studio_attachable__attachment_revision_upload_target: "signedBlobInput" } %>
-<% end %>
+) %>

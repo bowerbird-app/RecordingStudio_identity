@@ -5,7 +5,7 @@
         method: form_method,
         multipart: include_image,
         class: "contents",
-        data: identity_form_data(include_image: include_image, identity: identity) do %>
+        data: identity_form_data do %>
     <%= render FlatPack::Grid::Item.new(span: :full) do %>
       <% if idempotency_key %>
         <%= hidden_field_tag :idempotency_key, idempotency_key, id: nil %>
@@ -78,7 +78,7 @@
         text: submit_text,
         style: :default,
         type: "submit",
-        data: identity_submit_data(include_image: include_image)
+        data: identity_submit_data
       ) %>
       <%= render FlatPack::Button::Component.new(
         text: identity_t("actions.cancel"),
