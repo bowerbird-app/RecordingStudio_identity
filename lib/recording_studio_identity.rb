@@ -212,6 +212,12 @@ module RecordingStudioIdentity
       raise ImageRejected, e.message
     end
 
+    def attach_file(identity, io:, filename:, content_type:, actor:)
+      current = live_identity_for_write!(identity, actor)
+      blob = posted_image_blob!(current, io: io, filename: filename, content_type: content_type, actor: actor)
+      set_image(current, signed_blob_id: RecordingStudioAttachable::DirectUpload.sign(blob), actor: actor)
+    end
+
     def import_image(identity, io:, filename:, content_type:, actor:)
       current = live_identity_for_write!(identity, actor)
       host_write do
@@ -443,6 +449,18 @@ module RecordingStudioIdentity
       locked.root_recording_or_self.revise(locked, actor: actor) do |recordable|
         recordable.assign_attributes(attributes)
       end
+    end
+
+    def posted_image_blob!(identity, io:, filename:, content_type:, actor:)
+      RecordingStudioAttachable::DirectUpload.prepare_from_io!(
+        recording: identity,
+        actor: actor,
+        io: io,
+        filename: filename,
+        declared_type: content_type
+      )
+    rescue RecordingStudioAttachable::StorageLimitError, ArgumentError => e
+      raise ImageRejected, e.message
     end
 
     def upload_image!(identity, signed_blob_id, actor)

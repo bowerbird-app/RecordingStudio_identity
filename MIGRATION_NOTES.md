@@ -1,9 +1,15 @@
 # Upgrade notes
 
-## 0.14.7
+## 0.15.0
 
-Bump to `0.14.7`. Previous is `0.14.6`. There is no migration.
+Bump to `0.15.0`. Previous is `0.14.7`. There is no migration.
 
-`identity_set_image`, `identity_remove_image`, `show_current_identity`, and `update_current_identity` document a 200 identity record. The fields match show: `id`, `type`, `parent_id`, `root_id`, `created_at`, `updated_at`, `name`, `kind`, `description`, `website_url`, and `image_url`. Paths, tool names, and JSON bodies stay the same.
+Name is above Type on the edit and create forms. `config.allow_identity_deletion` defaults to true, so the trash button and `DELETE /identities/:id` stay. Set it to false to hide the button and refuse delete. The identity is not trashed. `trashable:` is unchanged. featured_in sets the option false in its own release.
+
+Saving a picture posts `identity[image]` on the multipart identity form. The empty `image[signed_blob_id]` field is gone. A signed blob that does not resolve renders the form with the error. A real signed blob is still accepted.
+
+Avatar previews need libvips. When `config.active_storage.variant_processor` is unset and the bundle includes `ruby-vips` and `image_processing`, this gem selects `:vips`. A host that set the processor keeps that setting. featured_in already installs libvips, `ruby-vips`, and `image_processing`, and does not set the processor.
+
+Page headings store the raw title. The default layout escapes it once. An apostrophe in a name shows as an apostrophe in the heading and the browser tab.
 
 Earlier upgrade notes are in `CHANGELOG.md`.

@@ -1,6 +1,5 @@
 <% return_path = identity_return_to %>
-<% content_for :title, identity_t("titles.edit") %>
-<% content_for :subtitle, @category&.label || identity_category_label(@identity) %>
+<% identity_page_heading identity_t("titles.edit"), @category&.label || identity_category_label(@identity) %>
 <% flat_pack_page_nav(
   round: true,
   style: :default,

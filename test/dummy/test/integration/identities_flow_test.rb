@@ -30,12 +30,9 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
   test "many index omits a trashed identity and renders no restore control" do
     identity = RecordingStudioIdentity.identities(@agency).find { |item| item.recordable.name == "Northwind" }
 
-    delete recording_studio_identity.identity_path(identity)
-
-    assert_redirected_to recording_studio_identity.recording_identities_path(@agency)
+    identity.recording_studio_trashable_trash!(actor: @user)
     assert identity.reload.trashed_at
 
-    follow_redirect!
     get recording_studio_identity.recording_identities_path(@agency)
 
     assert_response :success
@@ -91,11 +88,11 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Company name"
     refute_includes response.body, "About the company"
     refute_includes response.body, "Company logo"
-    assert_includes response.body, "image[signed_blob_id]"
-    assert_includes response.body, "image[file]"
+    assert_select "input[type=file][name='identity[image]']"
+    assert_select "input[name='image[signed_blob_id]']", count: 0
     assert_includes response.body, "flat-pack--image-input"
-    assert_includes response.body, "recording-studio-attachable--attachment-revision-upload"
-    assert_includes response.body, "attachment-revision-upload#fileSelected"
+    refute_includes response.body, "recording-studio-attachable--attachment-revision-upload"
+    refute_includes response.body, "attachment-revision-upload#fileSelected"
     refute_includes response.body, "Upload image"
     assert_identity_form_order(response.body, removable: false)
     assert_select "[data-controller~='flat-pack--trash-button']", count: 0
@@ -135,7 +132,8 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Biography"
     assert_includes response.body, "Remove image"
     assert_includes response.body, "flat-pack--image-input"
-    assert_includes response.body, "recording-studio-attachable--attachment-revision-upload"
+    refute_includes response.body, "recording-studio-attachable--attachment-revision-upload"
+    assert_select "input[name='image[signed_blob_id]']", count: 0
     refute_includes response.body, "Change image"
     assert_select "select[name='identity[kind]']"
     assert_select "select[name='identity[kind]'] option[value=person][selected=selected]"
@@ -148,6 +146,7 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     get recording_studio_identity.edit_identity_path(agency_identity)
     assert_response :success
     assert_edit_trash_button(response.body, agency_identity)
+    assert_identity_form_order(response.body, removable: false)
 
     patch recording_studio_identity.identity_path(identity), params: {
       identity: { name: "Sarah Jones", description: "Photographer and creator", website_url: "https://example.com" }
@@ -306,6 +305,135 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     assert_nil RecordingStudioIdentity.image(created)
   end
 
+  test "saving the edit form stores the picture and the show page renders it" do
+    identity = RecordingStudioIdentity.identities(@agency).find { |item| item.recordable.name == "Northwind" }
+    assert_nil RecordingStudioIdentity.image(identity)
+
+    get recording_studio_identity.identity_path(identity)
+    assert_response :success
+    assert_select "span", text: "No"
+    assert_select "img[alt='Northwind image']", count: 0
+
+    get recording_studio_identity.edit_identity_path(identity)
+    assert_response :success
+    form = css_select("form").find { |node| node.at_css("input[name='identity[name]']") }
+    assert_equal "multipart/form-data", form["enctype"]
+    assert_select "input[type=file][name='identity[image]']"
+    assert_select "input[name='image[signed_blob_id]']", count: 0
+
+    patch recording_studio_identity.identity_path(identity), params: {
+      image: { signed_blob_id: "" },
+      identity: {
+        name: "Northwind",
+        kind: "company",
+        description: "An independent agency",
+        website_url: "https://example.com"
+      }
+    }
+    assert_redirected_to recording_studio_identity.identity_path(identity)
+    assert_nil RecordingStudioIdentity.image(identity.reload)
+
+    patch recording_studio_identity.identity_path(identity), params: {
+      identity: {
+        name: "Northwind",
+        kind: "company",
+        description: "An independent agency",
+        website_url: "https://example.com",
+        signed_blob_id: "not-a-real-blob"
+      }
+    }
+    assert_response :unprocessable_content
+    assert_nil RecordingStudioIdentity.image(identity.reload)
+    assert_select "input[name='identity[name]'][value=Northwind]"
+
+    patch recording_studio_identity.identity_path(identity), params: {
+      identity: {
+        name: "Northwind",
+        kind: "company",
+        description: "An independent agency",
+        website_url: "https://example.com",
+        image: fixture_file("portrait.png")
+      }
+    }
+    assert_redirected_to recording_studio_identity.identity_path(identity)
+    image = RecordingStudioIdentity.image(identity.reload)
+    refute_nil image
+    assert_equal "portrait.png", image.recordable.file.blob.filename.to_s
+    assert_equal "image/png", image.recordable.file.blob.content_type
+
+    follow_redirect!
+    assert_response :success
+    assert_select "img[alt='Northwind image']"
+    assert_select "span", text: "No", count: 0
+  end
+
+  test "avatar variants use vips when the host did not choose a processor" do
+    assert_equal :vips, Rails.application.config.active_storage.variant_processor
+    assert_equal :vips, ActiveStorage.variant_processor
+  end
+
+  test "an apostrophe in the name is escaped once in the heading and the tab title" do
+    identity = RecordingStudioIdentity.identity(@studio)
+    RecordingStudioIdentity.update(identity, actor: @user, name: "Marco's space")
+
+    get recording_studio_identity.identity_path(identity)
+
+    assert_response :success
+    assert_identity_text "h1", "Marco's space"
+    assert_identity_text "title", "Marco's space"
+    refute_includes response.body, "&amp;#39;"
+
+    get recording_studio_identity.edit_identity_path(identity)
+
+    assert_response :success
+    assert_select "input[name='identity[name]'][value=?]", "Marco's space"
+    assert_identity_text "title", "Edit press profile"
+    refute_includes css_select("input[name='identity[name]']").first["value"], "&#39;"
+    refute_includes response.body, "&amp;#39;"
+
+    get recording_studio_identity.recording_identities_path(@studio)
+
+    assert_response :success
+    assert_identity_text "h2", "Marco's space"
+    assert_identity_text "title", "Press profiles"
+
+    RecordingStudioIdentity.update(identity, actor: @user, name: "Marco's <i>space</i>")
+    get recording_studio_identity.identity_path(identity)
+
+    assert_response :success
+    assert_identity_text "h1", "Marco's <i>space</i>"
+    refute_includes response.body, "<i>space</i>"
+  end
+
+  test "allow_identity_deletion true shows the trash button and destroy trashes" do
+    with_identity_deletion(true) do
+      identity = RecordingStudioIdentity.identities(@agency).find { |item| item.recordable.name == "Northwind" }
+
+      get recording_studio_identity.edit_identity_path(identity)
+      assert_response :success
+      assert_edit_trash_button(response.body, identity)
+
+      delete recording_studio_identity.identity_path(identity)
+      assert_redirected_to recording_studio_identity.recording_identities_path(@agency)
+      assert identity.reload.trashed_at
+    end
+  end
+
+  test "allow_identity_deletion false hides the trash button and refuses destroy" do
+    with_identity_deletion(false) do
+      identity = RecordingStudioIdentity.identities(@agency).find { |item| item.recordable.name == "Northwind" }
+
+      get recording_studio_identity.edit_identity_path(identity)
+      assert_response :success
+      assert_select "[data-controller~='flat-pack--trash-button']", count: 0
+
+      delete recording_studio_identity.identity_path(identity)
+      assert_response :forbidden
+      assert_nil identity.reload.trashed_at
+      assert RecordingStudio::Recording.exists?(identity.id)
+    end
+  end
+
   test "trash and restore keep the one slot" do
     with_trashable_identities(Workspace, true) do
       trash_and_restore_the_one_slot
@@ -317,8 +445,10 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
 
     delete recording_studio_identity.identity_path(identity)
     assert_redirected_to recording_studio_identity.recording_identities_path(@studio)
+    assert identity.reload.trashed_at
 
-    follow_redirect!
+    get recording_studio_identity.recording_identities_path(@studio)
+    assert_response :success
     assert_includes response.body, "Restore press profile"
     refute_includes response.body, "+ Press profile"
 
@@ -472,6 +602,15 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     assert_equal page.id, helpers.identity_recording_name(RecordingStudio::Recording.new(id: page.id))
   end
 
+  def with_identity_deletion(allowed)
+    configuration = RecordingStudioIdentity.configuration
+    previous = configuration.allow_identity_deletion
+    configuration.allow_identity_deletion = allowed
+    yield
+  ensure
+    configuration.allow_identity_deletion = previous
+  end
+
   def with_trashable_identities(type, enabled)
     previous = RecordingStudio.capability_options(:identities, for: type).to_h.symbolize_keys
     RecordingStudio.set_capability_options(:identities, on: type, **previous, trashable: enabled)
@@ -549,6 +688,16 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     refute_includes body, "peer-checked"
   end
 
+  def assert_identity_text(selector, text)
+    nodes = css_select(selector)
+    refute_empty nodes
+    nodes.each do |node|
+      assert_equal text, node.text
+      refute_includes node.text, "&#39;"
+      refute_includes node.text, "&amp;#39;"
+    end
+  end
+
   def assert_continue_spans_the_form(body)
     document = Nokogiri::HTML(body)
     form = document.at_css("form")
@@ -564,16 +713,16 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     document = Nokogiri::HTML(body)
     form = document.css("form").find { |node| node.at_css("[name='identity[name]']") }
     refute_nil form
-    assert_includes form["data-controller"].to_s, "recording-studio-attachable--attachment-revision-upload"
+    assert_equal "multipart/form-data", form["enctype"]
+    refute_includes form["data-controller"].to_s, "recording-studio-attachable--attachment-revision-upload"
     field = form.at_css("[data-testid='identity-image-field']")
     refute_nil field
     assert_nil field.at_css("form")
     refute_nil field.at_css("[data-controller*='flat-pack--image-input']")
-    file_input = field.at_css("input[type='file'][name='image[file]']")
+    file_input = field.at_css("input[type='file'][name='identity[image]']")
     refute_nil file_input
     assert_includes file_input["data-action"].to_s, "flat-pack--image-input#choose"
-    assert_includes file_input["data-action"].to_s, "attachment-revision-upload#fileSelected"
-    refute_nil field.at_css("[data-recording-studio-attachable--attachment-revision-upload-target='signedBlobInput']")
+    assert_nil field.at_css("input[name='image[signed_blob_id]']")
 
     layout = form.at_css("[data-identity-form-layout='columns']")
     refute_nil layout
@@ -602,13 +751,18 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     assert_equal "submit", save["type"]
     assert_equal "submit", save["data-flat-pack--unsaved-changes-target"]
 
+    name = form.at_css("[name='identity[name]']")
+    kind = form.at_css("select[name='identity[kind]']")
+    assert_equal(-1, name <=> kind) if kind
+
     fields = [
       field,
-      form.at_css("[name='identity[name]']"),
+      name,
+      kind,
       form.at_css("[name='identity[website_url]']"),
       form.at_css("[name='identity[description]']"),
       save
-    ]
+    ].compact
     assert fields.all?
     assert_equal fields, fields.sort
     refute_includes body, "You can add an image now or after the identity is saved."
@@ -619,12 +773,12 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     clear = field.at_css("button[aria-label='Remove image']")
     refute_nil clear
     if removable
-      remove = field.at_css("input[type='hidden'][name='image[remove]']")
+      remove = field.at_css("input[type='hidden'][name='identity[remove_image]']")
       refute_nil remove
       assert_equal "0", remove["value"]
       assert_nil clear["hidden"]
     else
-      assert_nil field.at_css("input[name='image[remove]']")
+      assert_nil field.at_css("input[name='identity[remove_image]']")
       assert clear["hidden"]
     end
   end

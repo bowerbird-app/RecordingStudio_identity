@@ -215,6 +215,28 @@ class ConfigurationTest < Minitest::Test
     assert_equal checker, @configuration.allow_return_to
   end
 
+  def test_allow_identity_deletion_defaults_to_true
+    assert_equal true, @configuration.allow_identity_deletion
+    assert_equal true, @configuration.to_h.fetch(:allow_identity_deletion)
+  end
+
+  def test_allow_identity_deletion_accepts_false_and_rejects_other_values
+    @configuration.allow_identity_deletion = false
+
+    assert_equal false, @configuration.allow_identity_deletion
+
+    error = assert_raises(ArgumentError) { @configuration.allow_identity_deletion = "false" }
+
+    assert_includes error.message, "allow_identity_deletion"
+    assert_equal false, @configuration.allow_identity_deletion
+  end
+
+  def test_merge_sets_allow_identity_deletion
+    @configuration.merge!(allow_identity_deletion: false)
+
+    assert_equal false, @configuration.allow_identity_deletion
+  end
+
   def test_merge_sets_allow_return_to
     checker = ->(path) { path.start_with?("/onboarding") }
     @configuration.merge!(allow_return_to: checker)

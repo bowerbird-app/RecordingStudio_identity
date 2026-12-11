@@ -80,7 +80,9 @@ class IdentityReturnToTest < ActionDispatch::IntegrationTest
       }
     end
 
-    assert_redirected_to new_identity_path(@agency, return_to: "/welcome")
+    assert_response :unprocessable_content
+    assert_hidden_return_to "/welcome"
+    assert_select "input[name='identity[name]'][value='Bad Picture']"
   end
 
   test "update carries return_to from the edit form through save" do
@@ -125,7 +127,9 @@ class IdentityReturnToTest < ActionDispatch::IntegrationTest
       image: { signed_blob_id: "not-a-real-blob" }
     }
 
-    assert_redirected_to recording_studio_identity.edit_identity_path(identity, return_to: "/welcome")
+    assert_response :unprocessable_content
+    assert_hidden_return_to "/welcome"
+    refute_equal "not-a-real-blob", RecordingStudioIdentity.image(identity.reload)&.id
   end
 
   test "unsafe return paths are ignored" do

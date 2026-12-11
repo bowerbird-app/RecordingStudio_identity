@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioIdentityTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.14.7", ::RecordingStudioIdentity::VERSION
+    assert_equal "0.15.0", ::RecordingStudioIdentity::VERSION
   end
 
   def test_engine_exists
@@ -35,7 +35,7 @@ class RecordingStudioIdentityTest < Minitest::Test
     assert_includes gemspec, 'spec.add_dependency "recording_studio", ">= 7.0", "< 8.0"'
     refute_includes gemspec, '">= 6.14.0"'
     refute_includes gemspec, '"< 5"'
-    assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.1.362"'
+    assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.3.3", "< 1.0"'
     assert_includes gemspec, 'spec.add_dependency "recording_studio_accessible", ">= 0.42.0"'
     assert_includes gemspec, 'spec.add_dependency "recording_studio_attachable", ">= 0.37.1"'
     assert_includes gemspec, 'spec.add_dependency "recording_studio_trashable", ">= 0.16.0"'
@@ -76,7 +76,7 @@ class RecordingStudioIdentityTest < Minitest::Test
     assert_includes root_gemfile, recording_studio_pin(
       "recording_studio_attachable", "~> 0.40", "bowerbird-app/RecordingStudio_attachable", "v0.40.0"
     )
-    assert_includes root_gemfile, recording_studio_pin("flat_pack", "~> 0.2", "bowerbird-app/flatpack", "v0.2.0")
+    assert_includes root_gemfile, recording_studio_pin("flat_pack", "~> 0.3", "bowerbird-app/flatpack", "v0.3.3")
     refute_includes gemfile, 'tag: "v6.3.0"'
     refute_includes gemfile, 'tag: "v4.7.1"'
     refute_includes gemfile, 'tag: "v4.7.0"'
@@ -139,7 +139,7 @@ class RecordingStudioIdentityTest < Minitest::Test
     assert_includes gemfile, recording_studio_pin(
       "recording_studio_icons", "~> 0.5", "bowerbird-app/RecordingStudio_icons", "v0.5.0"
     )
-    assert_includes gemfile, recording_studio_pin("flat_pack", "~> 0.2", "bowerbird-app/flatpack", "v0.2.0")
+    assert_includes gemfile, recording_studio_pin("flat_pack", "~> 0.3", "bowerbird-app/flatpack", "v0.3.3")
     refute_includes gemfile, 'tag: "v0.1.196"'
     refute_includes gemfile, "recording_studio/v3.0.0"
     refute_includes gemfile, 'tag: "v4.4.0"'
@@ -214,7 +214,7 @@ class RecordingStudioIdentityTest < Minitest::Test
     refute File.exist?(File.expand_path("../lib/recording_studio_identity/services/base_service.rb", __dir__))
     refute File.exist?(File.expand_path("../lib/recording_studio_identity/services/example_service.rb", __dir__))
     notes = File.read(File.expand_path("../MIGRATION_NOTES.md", __dir__))
-    assert_includes notes, "## 0.14.7"
+    assert_includes notes, "## 0.15.0"
     assert_includes notes, "There is no migration."
     refute File.exist?(File.expand_path("../docs/#{%w[gem template].join('_')}", __dir__))
   end
