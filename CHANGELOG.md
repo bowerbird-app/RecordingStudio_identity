@@ -15,6 +15,7 @@ Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 - Saving a picture posts `identity[image]` with the rest of the identity fields. The edit form used to post an empty hidden `image[signed_blob_id]` and was not multipart, so the file never left the browser and direct upload never ran. A blank signed blob does not change the picture. A signed blob that does not resolve, or a file the server rejects, renders the form with the error instead of a successful redirect. A real signed blob is still accepted.
 - When `config.active_storage.variant_processor` is unset and the host bundle includes `ruby-vips` and `image_processing`, the engine selects `:vips`. Rails otherwise defaults to mini_magick. If that gem is missing, Active Storage leaves the transformer unset and every avatar preview raises `NoMethodError`.
 - Identity page headings pass the raw string into `content_for` with `flush: true`. A plain `content_for` append escapes the string, and the default layout's `.to_s.strip` drops HTML safety, so the title tag and `FlatPack::PageTitle` escape it again. A name such as Marco's space showed as `Marco&#39;s space` in the heading and the browser tab.
+- Development and dummy apps pin FlatPack `v0.3.2`. The gemspec floor is `>= 0.3.2`, `< 1.0`. `FlatPack::ImageInput` in that release uses a pointer cursor, so the avatar circle shows a pointer. A disabled input uses `cursor-not-allowed`.
 
 ### Upgrade notes
 

@@ -35,7 +35,7 @@ class RecordingStudioIdentityTest < Minitest::Test
     assert_includes gemspec, 'spec.add_dependency "recording_studio", ">= 7.0", "< 8.0"'
     refute_includes gemspec, '">= 6.14.0"'
     refute_includes gemspec, '"< 5"'
-    assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.1.362"'
+    assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.3.2", "< 1.0"'
     assert_includes gemspec, 'spec.add_dependency "recording_studio_accessible", ">= 0.42.0"'
     assert_includes gemspec, 'spec.add_dependency "recording_studio_attachable", ">= 0.37.1"'
     assert_includes gemspec, 'spec.add_dependency "recording_studio_trashable", ">= 0.16.0"'
@@ -76,7 +76,7 @@ class RecordingStudioIdentityTest < Minitest::Test
     assert_includes root_gemfile, recording_studio_pin(
       "recording_studio_attachable", "~> 0.40", "bowerbird-app/RecordingStudio_attachable", "v0.40.0"
     )
-    assert_includes root_gemfile, recording_studio_pin("flat_pack", "~> 0.2", "bowerbird-app/flatpack", "v0.2.0")
+    assert_includes root_gemfile, recording_studio_pin("flat_pack", "~> 0.3", "bowerbird-app/flatpack", "v0.3.2")
     refute_includes gemfile, 'tag: "v6.3.0"'
     refute_includes gemfile, 'tag: "v4.7.1"'
     refute_includes gemfile, 'tag: "v4.7.0"'
@@ -139,7 +139,7 @@ class RecordingStudioIdentityTest < Minitest::Test
     assert_includes gemfile, recording_studio_pin(
       "recording_studio_icons", "~> 0.5", "bowerbird-app/RecordingStudio_icons", "v0.5.0"
     )
-    assert_includes gemfile, recording_studio_pin("flat_pack", "~> 0.2", "bowerbird-app/flatpack", "v0.2.0")
+    assert_includes gemfile, recording_studio_pin("flat_pack", "~> 0.3", "bowerbird-app/flatpack", "v0.3.2")
     refute_includes gemfile, 'tag: "v0.1.196"'
     refute_includes gemfile, "recording_studio/v3.0.0"
     refute_includes gemfile, 'tag: "v4.4.0"'
