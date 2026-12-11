@@ -147,19 +147,8 @@ module RecordingStudioIdentity
       if safe
         params[:return_to] = safe
       else
-        drop_return_to_param
+        params.delete(:return_to)
       end
-    end
-
-    # FlatPack copies a request return_to onto the next same-origin redirect.
-    # A path this gem rejects has to leave the parsed request, or that copy puts it back.
-    def drop_return_to_param
-      params.delete(:return_to)
-      raw = request.get_header("action_dispatch.request.parameters")
-      return unless raw.respond_to?(:delete)
-
-      raw.delete("return_to")
-      raw.delete(:return_to)
     end
 
     def return_to_params
