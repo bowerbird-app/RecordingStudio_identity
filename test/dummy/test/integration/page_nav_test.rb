@@ -61,7 +61,51 @@ class PageNavTest < ActionDispatch::IntegrationTest
     assert_select "nav.flat-pack-page-nav a"
   end
 
+  test "show puts edit in the top nav when update is allowed" do
+    identity = RecordingStudioIdentity.identity(@studio)
+    edit_path = recording_studio_identity.edit_identity_path(identity)
+
+    get recording_studio_identity.identity_path(identity)
+
+    assert_response :success
+    assert_select "header.fp-top-nav .fp-top-nav__right a[href='#{edit_path}']", text: "Edit press profile"
+    edit_links = css_select("a[href='#{edit_path}']")
+    assert edit_links.any?
+    assert edit_links.all? { |link| link.ancestors(".fp-top-nav__right").any? }
+  end
+
+  test "show omits edit when update is not allowed" do
+    identity = RecordingStudioIdentity.identity(@studio)
+    edit_path = recording_studio_identity.edit_identity_path(identity)
+    viewer = User.create!(
+      email: "page-nav-viewer-#{SecureRandom.hex(4)}@example.com",
+      password: "Password123!",
+      password_confirmation: "Password123!"
+    )
+    grant_view!(viewer, @studio)
+
+    sign_in viewer
+    get recording_studio_identity.identity_path(identity)
+
+    assert_response :success
+    assert_select "h1", text: "Sarah Jones"
+    assert_select "a", text: "Edit press profile", count: 0
+    assert_select "header.fp-top-nav .fp-top-nav__right a[href='#{edit_path}']", count: 0
+  end
+
   private
+
+  def grant_view!(user, recording)
+    return if RecordingStudioAccessible.authorized?(actor: user, recording: recording, role: :view)
+
+    granted = RecordingStudioAccessible.grant_access(
+      recording: recording,
+      actor: user,
+      role: :view,
+      manager_actor: @user
+    )
+    raise granted.error if granted.failure?
+  end
 
   def load_seeds
     previous = $stdout
