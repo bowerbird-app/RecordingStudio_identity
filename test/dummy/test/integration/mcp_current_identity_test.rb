@@ -78,10 +78,17 @@ class McpCurrentIdentityTest < ActionDispatch::IntegrationTest
     agency = owned_root(Agency.create!(name: "Agency #{SecureRandom.hex(4)}"))
     kept = RecordingStudioIdentity.create(agency, actor: @owner, kind: "brand", name: "Northwind")
     access = grant!(agency, @editor, :edit)
-    @token, = token_for(access)
+    @token, client = token_for(access)
+    # MCP 0.45 asks token authenticators which API a bearer belongs to, then
+    # defaults to public. An Agency key is the operations API.
+    authenticator = RecordingStudioApi.register_token_authenticator do |token:|
+      next unless token == @token
 
-    shown = call_tool("show_current_workspace")
-    updated = call_tool("update_current_workspace", name: "Guess")
+      { credential: Struct.new(:api_client).new(client) }
+    end
+
+    shown = call_tool("show_current_workspace", api: :operations)
+    updated = call_tool("update_current_workspace", api: :operations, name: "Guess")
 
     assert_equal true, shown.dig("result", "isError"), shown.to_json
     assert_includes shown.dig("result", "content", 0, "text").to_s, "allows many workspaces"
@@ -93,6 +100,8 @@ class McpCurrentIdentityTest < ActionDispatch::IntegrationTest
     refute_includes updated.dig("result", "content", 0, "text").to_s, "update_workspace"
     assert_equal "Northwind", kept.reload.recordable.name
     assert_equal [kept.id], RecordingStudioIdentity.identities(agency).map(&:id)
+  ensure
+    RecordingStudioApi.configuration.token_authenticators.delete(authenticator) if authenticator
   end
 
   test "kind can change on the current identity" do
@@ -138,8 +147,9 @@ class McpCurrentIdentityTest < ActionDispatch::IntegrationTest
     configuration.instance_variable_set(:@categories, previous)
   end
 
-  def call_tool(name, **arguments)
-    post "/recording_studio_mcp",
+  def call_tool(name, api: :public, **arguments)
+    path = api.to_sym == :public ? "/recording_studio_mcp" : "/recording_studio_mcp/apis/#{api}"
+    post path,
          params: {
            jsonrpc: "2.0",
            id: 1,
@@ -180,8 +190,10 @@ class McpCurrentIdentityTest < ActionDispatch::IntegrationTest
   end
 
   def token_for(access_recording)
+    access_point = access_recording.parent_recording || access_recording.root_recording
+    register_operations_access_point!(access_point)
     provision = RecordingStudioApi::Services::ProvisionApiClient.call(
-      access_point_recording: access_recording.parent_recording || access_recording.root_recording,
+      access_point_recording: access_point,
       manager_actor: @owner,
       role: access_recording.recordable.role,
       name: "Client #{SecureRandom.hex(3)}"
@@ -191,10 +203,26 @@ class McpCurrentIdentityTest < ActionDispatch::IntegrationTest
     issued = RecordingStudioApi::Services::IssueOauthAccessToken.call(
       grant_type: "client_credentials",
       client_id: provision.value.fetch(:credential).oauth_client_id,
-      client_secret: provision.value.fetch(:token)
+      client_secret: provision.value.fetch(:token),
+      api: provision.value.fetch(:api_client).api_key
     )
     raise issued.error unless issued.success?
 
     [issued.value.fetch(:access_token), provision.value.fetch(:api_client)]
+  end
+
+  # Operations keys belong to Agency. That API only accepts an access point
+  # whose type is registered on it.
+  def register_operations_access_point!(access_point)
+    return unless access_point&.recordable_type == "Agency"
+    return if RecordingStudioApi.recordable_registration_for("Agency", api: :operations)
+
+    RecordingStudioApi.register_recordable_type_api(
+      "Agency",
+      api: :operations,
+      operations: %i[show],
+      serializer: ->(agency, **) { { name: agency.name } },
+      output_keys: { name: { type: "string" } }
+    )
   end
 end

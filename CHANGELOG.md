@@ -6,6 +6,19 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
+## [0.16.0] - 2026-12-16
+
+### Changed
+
+- Identity responses declare field types on `output_keys`. `name` and `kind` are strings. `kind` has no enum on the response, so a stored kind whose category was removed still validates. Create and update still take a configured category through `details_schema`. `description`, `website_url`, and `image_url` are nullable strings.
+- Development and dummy apps pin Recording Studio API `v1.31.0` (`~> 1.31`).
+
+### Upgrade notes
+
+Pin `v0.16.0`. There is no migration. Hosts need RecordingStudio_api `>= 1.31.0`.
+
+Compare [v0.15.0...v0.16.0](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.15.0...v0.16.0).
+
 ## [0.15.0] - 2026-12-11
 
 ### Changed

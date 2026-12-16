@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioIdentityTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.15.0", ::RecordingStudioIdentity::VERSION
+    assert_equal "0.16.0", ::RecordingStudioIdentity::VERSION
   end
 
   def test_engine_exists
@@ -116,7 +116,7 @@ class RecordingStudioIdentityTest < Minitest::Test
     refute_includes File.read(File.expand_path("../Rakefile", __dir__)), "widen_recording_studio_requirement"
     refute File.exist?(File.expand_path("support/widen_recording_studio_requirement.rb", __dir__))
     assert_includes gemfile, recording_studio_pin(
-      "recording_studio_api", "~> 1.21", "bowerbird-app/RecordingStudio_api", "v1.21.3"
+      "recording_studio_api", "~> 1.31", "bowerbird-app/RecordingStudio_api", "v1.31.0"
     )
     assert_includes gemfile, recording_studio_pin(
       "recording_studio_mcp", "~> 0.45.2", "bowerbird-app/RecordingStudio_MCP", "v0.45.2"

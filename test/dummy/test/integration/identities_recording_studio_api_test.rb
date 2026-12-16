@@ -151,7 +151,7 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     expected_ids = [first.id, second.id].sort
     agency_token, = token_for(@agency_editor_access)
 
-    page = call(:get, "/identities", agency_token, parent_id: @agency.id, limit: 1)
+    page = call(:get, "/identities", agency_token, parent_id: @agency.id, limit: 1, api: :operations)
     assert_response :success, response.body
     seen = page.fetch("records").map { |record| record.fetch("id") }
     assert_equal 1, seen.size
@@ -159,7 +159,7 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     assert token.present?
 
     while token.present?
-      page = call(:get, "/identities", agency_token, parent_id: @agency.id, limit: 1, pagination_token: token)
+      page = call(:get, "/identities", agency_token, parent_id: @agency.id, limit: 1, pagination_token: token, api: :operations)
       assert_response :success, response.body
       seen.concat(page.fetch("records").map { |record| record.fetch("id") })
       token = page.fetch("meta")["next_pagination_token"]
@@ -483,7 +483,7 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
         "Page",
         operations: %i[index show],
         serializer: ->(page, **) { { title: page.title } },
-        output_keys: %i[title]
+        output_keys: { title: { type: "string" } }
       )
     end
 
@@ -620,8 +620,10 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
   end
 
   def token_for(access_recording)
+    access_point = access_recording.parent_recording || access_recording.root_recording
+    register_operations_access_point!(access_point)
     provision = RecordingStudioApi::Services::ProvisionApiClient.call(
-      access_point_recording: access_recording.parent_recording || access_recording.root_recording,
+      access_point_recording: access_point,
       manager_actor: @owner,
       role: access_recording.recordable.role,
       name: "Client #{SecureRandom.hex(3)}"
@@ -631,15 +633,33 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     issued = RecordingStudioApi::Services::IssueOauthAccessToken.call(
       grant_type: "client_credentials",
       client_id: provision.value.fetch(:credential).oauth_client_id,
-      client_secret: provision.value.fetch(:token)
+      client_secret: provision.value.fetch(:token),
+      api: provision.value.fetch(:api_client).api_key
     )
     raise issued.error unless issued.success?
 
     [issued.value.fetch(:access_token), provision.value.fetch(:api_client)]
   end
 
+  # Operations keys belong to Agency. That API only accepts an access point
+  # whose type is registered on it.
+  def register_operations_access_point!(access_point)
+    return unless access_point&.recordable_type == "Agency"
+    return if RecordingStudioApi.recordable_registration_for("Agency", api: :operations)
+
+    RecordingStudioApi.register_recordable_type_api(
+      "Agency",
+      api: :operations,
+      operations: %i[show],
+      serializer: ->(agency, **) { { name: agency.name } },
+      output_keys: { name: { type: "string" } }
+    )
+  end
+
   def call(method, path, token, params = {})
-    send(method, "#{BASE}#{path}", params:, headers: {
+    api = params.delete(:api) || :public
+    base = api.to_sym == :public ? BASE : "/recording_studio_api/apis/#{api}/v1"
+    send(method, "#{base}#{path}", params:, headers: {
       "Authorization" => "Bearer #{token}",
       "Accept" => "application/json"
     }, as: :json)

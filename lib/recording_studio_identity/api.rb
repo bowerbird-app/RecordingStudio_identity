@@ -9,7 +9,9 @@ module RecordingStudioIdentity
   module Api
     TYPE = "RecordingStudioIdentity::Identity"
     FIELDS = %i[name kind description website_url].freeze
-    OUTPUT_KEYS = [*FIELDS, :image_url].freeze
+    OUTPUT_KEYS = { name: { type: "string" }, kind: { type: "string" },
+                    description: { type: "string", nullable: true }, website_url: { type: "string", nullable: true },
+                    image_url: { type: "string", nullable: true } }.freeze
 
     module_function
 
