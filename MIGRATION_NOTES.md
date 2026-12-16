@@ -1,5 +1,11 @@
 # Upgrade notes
 
+## 0.16.0
+
+Bump to `0.16.0`. Previous is `0.15.0`. There is no migration.
+
+Hosts need RecordingStudio_api `>= 1.31.0`. Identity response fields are typed on `output_keys`. `details_schema` stays the create and update input, including the kind enum.
+
 ## 0.15.0
 
 Bump to `0.15.0`. Previous is `0.14.7`. There is no migration.
