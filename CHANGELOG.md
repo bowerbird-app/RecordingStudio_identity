@@ -6,6 +6,18 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
+## [0.16.1] - 2026-12-16
+
+### Changed
+
+- The identity show page registers Edit with `register_page_nav` (`role: :primary`) when update is allowed. Recording Studio's default layout draws it in the top-right slot of the top nav. The inline button is gone.
+
+### Upgrade notes
+
+Pin `v0.16.1`. There is no migration. A host that sets `config.layout` must render `page_nav_button_group` or the Edit action does not appear. The default layout already does this.
+
+Compare [v0.16.0...v0.16.1](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.16.0...v0.16.1).
+
 ## [0.16.0] - 2026-12-16
 
 ### Changed

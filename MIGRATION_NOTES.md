@@ -1,5 +1,11 @@
 # Upgrade notes
 
+## 0.16.1
+
+Bump to `0.16.1`. Previous is `0.16.0`. There is no migration.
+
+The identity show page puts Edit in the top nav. A host that sets `config.layout` renders `page_nav_button_group` so that action appears. The default layout already renders it.
+
 ## 0.16.0
 
 Bump to `0.16.0`. Previous is `0.15.0`. There is no migration.
