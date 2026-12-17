@@ -1,7 +1,6 @@
 <% name = @identity.recordable.name %>
 <% record = @identity.recordable %>
 <% can_update = identity_can?(:update, @identity) %>
-<% recording_studio_page_width(:narrow) %>
 <% flat_pack_page_nav(
   round: true,
   style: :default,
@@ -12,39 +11,53 @@
   <% register_page_nav identity_t("actions.edit_identity"), edit_identity_path(@identity), role: :primary %>
 <% end %>
 
-<%= render FlatPack::Card::Component.new(padding: :none, body_align: :center) do |card| %>
-  <% card.cover(src: recording_studio_identity_background_src(@identity), alt: "") do |cover| %>
-    <% cover.overlap do %>
-      <%= recording_studio_identity_image(@identity, size: :"2xl", shape: :circle, show_tooltip: false) %>
-    <% end %>
-  <% end %>
-  <% card.body(padding_top: 1) do %>
-    <%= render FlatPack::Heading::Component.new(text: name, level: :h2, size: :xl) %>
-    <p><%= identity_category_label(@identity) %></p>
-    <% if record.description.present? %>
-      <p><%= record.description %></p>
-    <% end %>
-    <% if record.website_url.present? %>
-      <% website_label = record.website_url.sub(/\Ahttps?:\/\//i, "").sub(%r{/+\z}, "").presence || record.website_url %>
-      <% if (website_href = record.website_href) %>
-        <p><%= link_to website_label, website_href, target: "_blank", rel: "noopener noreferrer" %></p>
-      <% else %>
-        <p><%= website_label %></p>
+<%= render FlatPack::Grid::Component.new(cols: 2) do %>
+  <%= render FlatPack::Card::Component.new(shadow: :md, body_align: :center) do |card| %>
+    <% card.cover(
+         src: recording_studio_identity_background_src(@identity),
+         alt: "",
+         align: :center
+       ) do |cover| %>
+      <% cover.overlap do %>
+        <%= recording_studio_identity_image(@identity, size: :"2xl", shape: :circle, show_tooltip: false) %>
       <% end %>
     <% end %>
-    <% unless identity_kept?(@identity) %>
-      <%= render FlatPack::Alert::Component.new(
-        style: :warning,
-        title: identity_t("trash.in_trash_title", name: name),
-        description: identity_t("trash.restore_hint")
-      ) %>
-      <% if identity_can?(:restore, @identity) %>
-        <%= form_with url: restore_identity_path(@identity), method: :post do %>
-          <%= render FlatPack::Button::Component.new(
-            text: identity_t("actions.restore_identity"),
-            style: :primary,
-            type: "submit"
+    <% card.body(class: "!basis-auto !shrink-0 !overflow-visible", padding: :md, padding_top: 2) do %>
+      <%= render FlatPack::Stack::Component.new(gap: :sm, align: :center) do %>
+        <%= render FlatPack::Heading::Component.new(text: name, level: :h2, size: :xl) %>
+        <%= render FlatPack::Text::Component.new(
+              text: identity_category_label(@identity),
+              size: :sm,
+              style: :muted
+            ) %>
+        <% if record.description.present? %>
+          <%= render FlatPack::Text::Component.new(text: record.description, size: :sm) %>
+        <% end %>
+        <% if record.website_url.present? %>
+          <% website_label = record.website_url.sub(/\Ahttps?:\/\//i, "").sub(%r{/+\z}, "").presence || record.website_url %>
+          <% if (website_href = record.website_href) %>
+            <%= render FlatPack::Text::Component.new(size: :sm) do %>
+              <%= link_to website_label, website_href, target: "_blank", rel: "noopener noreferrer" %>
+            <% end %>
+          <% else %>
+            <%= render FlatPack::Text::Component.new(text: website_label, size: :sm) %>
+          <% end %>
+        <% end %>
+        <% unless identity_kept?(@identity) %>
+          <%= render FlatPack::Alert::Component.new(
+            style: :warning,
+            title: identity_t("trash.in_trash_title", name: name),
+            description: identity_t("trash.restore_hint")
           ) %>
+          <% if identity_can?(:restore, @identity) %>
+            <%= form_with url: restore_identity_path(@identity), method: :post do %>
+              <%= render FlatPack::Button::Component.new(
+                text: identity_t("actions.restore_identity"),
+                style: :primary,
+                type: "submit"
+              ) %>
+            <% end %>
+          <% end %>
         <% end %>
       <% end %>
     <% end %>

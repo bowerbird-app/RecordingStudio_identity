@@ -13,7 +13,7 @@ Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 - An identity has a background image (cover) as well as the profile picture. Each is one Attachable slot (`image` and `background`). `RecordingStudioIdentity.set_background_image`, `attach_background_file`, `remove_background_image`, and `background_image` match the picture methods.
 - Web routes `PATCH` and `DELETE /identities/:id/background_image`. The edit form adds a Flatpack image input named `identity[background_image]`.
 - JSON actions `identity_set_background_image` and `identity_remove_background_image` (capability `:identity_image`). MCP tools are `workspace_set_background_image` and `workspace_remove_background_image`. Identity records include `background_image_url`.
-- The identity show page is one Flatpack card in the narrow page column (`recording_studio_page_width :narrow`, Flatpack `width: :narrow`, `40rem`). The cover runs across the top. The profile picture is a circle avatar centered on the bottom edge of the cover. The name and the other details sit on the card. There is no page heading above it. Back and Edit stay in the top bar.
+- The identity show page is one Flatpack card in a two-column grid (`FlatPack::Grid` `cols: 2`). From the `md` breakpoint the card is one column of that grid. Below that it is the full width. The card uses `shadow: :md` and `body_align: :center`. The cover runs across the top. The profile picture is a circle avatar centered on the bottom edge of the cover. The body uses padding `:md` with `padding_top: 2`, and a stack (`gap: :sm`) for the name and the other details. There is no page heading above it. Back and Edit stay in the top bar.
 
 ### Changed
 

@@ -60,9 +60,13 @@ class PageNavTest < ActionDispatch::IntegrationTest
     assert_select "h1", count: 0
     assert_select "h2", count: 1, text: "Sarah Jones"
     assert_select "p", text: "Person"
-    assert_select "[data-fp-page-layout-width=narrow]"
+    assert_select "[data-fp-page-layout-width=narrow]", count: 0
+    assert_select "[data-fp-page-layout-width=default]"
+    assert_select "[class*='md:grid-cols-2']"
+    assert_select "[data-fp-card-padding=md][class*='pt-[var(--space-2)]']"
+    assert_select "[class*='gap-[var(--stack-gap-sm)]']"
     assert_select "img[alt='Sarah Jones image']"
-    assert_select "img.fp-cover__image", count: 0
+    assert_select "img.fp-cover__image"
     assert_select "nav.flat-pack-page-nav a"
   end
 
