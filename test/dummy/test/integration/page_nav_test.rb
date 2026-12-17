@@ -51,13 +51,18 @@ class PageNavTest < ActionDispatch::IntegrationTest
     assert_includes html, "/identities/1/edit"
   end
 
-  test "show uses the page nav back link and one heading" do
+  test "show uses the page nav back link and the card heading" do
     identity = RecordingStudioIdentity.identity(@studio)
 
     get recording_studio_identity.identity_path(identity)
 
     assert_response :success
-    assert_select "h1", count: 1, text: "Sarah Jones"
+    assert_select "h1", count: 0
+    assert_select "h2", count: 1, text: "Sarah Jones"
+    assert_select "p", text: "Person"
+    assert_select "[data-fp-page-layout-width=narrow]"
+    assert_select "img[alt='Sarah Jones image']"
+    assert_select "img.fp-cover__image", count: 0
     assert_select "nav.flat-pack-page-nav a"
   end
 
@@ -88,7 +93,8 @@ class PageNavTest < ActionDispatch::IntegrationTest
     get recording_studio_identity.identity_path(identity)
 
     assert_response :success
-    assert_select "h1", text: "Sarah Jones"
+    assert_select "h1", count: 0
+    assert_select "h2", text: "Sarah Jones"
     assert_select "a", text: "Edit press profile", count: 0
     assert_select "header.fp-top-nav .fp-top-nav__right a[href='#{edit_path}']", count: 0
   end

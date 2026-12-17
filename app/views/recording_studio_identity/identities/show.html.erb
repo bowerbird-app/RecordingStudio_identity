@@ -1,7 +1,7 @@
 <% name = @identity.recordable.name %>
 <% record = @identity.recordable %>
 <% can_update = identity_can?(:update, @identity) %>
-<% identity_page_heading name, identity_category_label(@identity) %>
+<% recording_studio_page_width(:narrow) %>
 <% flat_pack_page_nav(
   round: true,
   style: :default,
