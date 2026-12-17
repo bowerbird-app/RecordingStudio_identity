@@ -1,7 +1,6 @@
 <% name = @identity.recordable.name %>
 <% record = @identity.recordable %>
 <% can_update = identity_can?(:update, @identity) %>
-<% identity_page_heading name, identity_category_label(@identity) %>
 <% flat_pack_page_nav(
   round: true,
   style: :default,
@@ -12,51 +11,55 @@
   <% register_page_nav identity_t("actions.edit_identity"), edit_identity_path(@identity), role: :primary %>
 <% end %>
 
-<div class="flex w-full max-w-xl flex-col">
-  <div class="mb-5">
-    <%= recording_studio_identity_image(@identity, size: :xl, shape: :circle) %>
-  </div>
-
-
-  <% if record.description.present? || record.website_url.present? %>
-    <div class="flex flex-col gap-5">
-      <% if record.description.present? %>
-        <p class="whitespace-pre-line text-lg leading-7 text-(--surface-muted-content-color)"><%= record.description %></p>
+<%= render FlatPack::Grid::Component.new(cols: 2) do %>
+  <%= render FlatPack::Card::Component.new(shadow: :md, body_align: :center) do |card| %>
+    <% card.cover(
+         src: recording_studio_identity_background_src(@identity),
+         alt: "",
+         align: :center
+       ) do |cover| %>
+      <% cover.overlap do %>
+        <%= recording_studio_identity_image(@identity, size: :"2xl", shape: :circle, show_tooltip: false) %>
       <% end %>
-
-      <% if record.website_url.present? %>
-        <% website_label = record.website_url.sub(/\Ahttps?:\/\//i, "").sub(%r{/+\z}, "").presence || record.website_url %>
-        <div class="flex items-center gap-2 text-sm text-(--surface-muted-content-color)">
-          <%= render FlatPack::Shared::IconComponent.new(name: "globe-alt", size: :sm) %>
+    <% end %>
+    <% card.body(class: "!basis-auto !shrink-0 !overflow-visible", padding: :md) do %>
+      <%= render FlatPack::Stack::Component.new(gap: :sm, align: :center) do %>
+        <%= render FlatPack::Heading::Component.new(text: name, level: :h2, size: :xl) %>
+        <%= render FlatPack::Text::Component.new(
+              text: identity_category_label(@identity),
+              size: :sm,
+              style: :muted
+            ) %>
+        <% if record.description.present? %>
+          <%= render FlatPack::Text::Component.new(text: record.description, size: :sm) %>
+        <% end %>
+        <% if record.website_url.present? %>
+          <% website_label = record.website_url.sub(/\Ahttps?:\/\//i, "").sub(%r{/+\z}, "").presence || record.website_url %>
           <% if (website_href = record.website_href) %>
-            <%= link_to website_label, website_href,
-                  target: "_blank",
-                  rel: "noopener noreferrer",
-                  class: "min-w-0 break-words text-(--surface-muted-content-color) no-underline" %>
+            <%= render FlatPack::Text::Component.new(size: :sm) do %>
+              <%= link_to website_label, website_href, target: "_blank", rel: "noopener noreferrer" %>
+            <% end %>
           <% else %>
-            <span class="min-w-0 break-words"><%= website_label %></span>
+            <%= render FlatPack::Text::Component.new(text: website_label, size: :sm) %>
           <% end %>
-        </div>
-      <% end %>
-    </div>
-  <% end %>
-
-  <% unless identity_kept?(@identity) %>
-    <div class="mt-8 flex flex-col items-start gap-4">
-      <%= render FlatPack::Alert::Component.new(
-        style: :warning,
-        title: identity_t("trash.in_trash_title", name: name),
-        description: identity_t("trash.restore_hint")
-      ) %>
-      <% if identity_can?(:restore, @identity) %>
-        <%= form_with url: restore_identity_path(@identity), method: :post, class: "inline-flex" do %>
-          <%= render FlatPack::Button::Component.new(
-            text: identity_t("actions.restore_identity"),
-            style: :primary,
-            type: "submit"
+        <% end %>
+        <% unless identity_kept?(@identity) %>
+          <%= render FlatPack::Alert::Component.new(
+            style: :warning,
+            title: identity_t("trash.in_trash_title", name: name),
+            description: identity_t("trash.restore_hint")
           ) %>
+          <% if identity_can?(:restore, @identity) %>
+            <%= form_with url: restore_identity_path(@identity), method: :post do %>
+              <%= render FlatPack::Button::Component.new(
+                text: identity_t("actions.restore_identity"),
+                style: :primary,
+                type: "submit"
+              ) %>
+            <% end %>
+          <% end %>
         <% end %>
       <% end %>
-    </div>
+    <% end %>
   <% end %>
-</div>
+<% end %>

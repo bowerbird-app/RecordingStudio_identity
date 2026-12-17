@@ -6,6 +6,34 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
+## [0.17.0] - 2026-12-17
+
+### Added
+
+- An identity has a background image (cover) as well as the profile picture. Each is one Attachable slot (`image` and `background`). `RecordingStudioIdentity.set_background_image`, `attach_background_file`, `remove_background_image`, and `background_image` match the picture methods.
+- Web routes `PATCH` and `DELETE /identities/:id/background_image`. The edit form adds a Flatpack image input named `identity[background_image]`.
+- JSON actions `identity_set_background_image` and `identity_remove_background_image` (capability `:identity_image`). MCP tools are `workspace_set_background_image` and `workspace_remove_background_image`. Identity records include `background_image_url`.
+- The identity show page is one Flatpack card in a two-column grid (`FlatPack::Grid` `cols: 2`). From the `md` breakpoint the card is one column of that grid. Below that it is the full width. The card uses `shadow: :md` and `body_align: :center`. The cover runs across the top. The profile picture is a circle avatar centered on the bottom edge of the cover. The body uses padding `:md` on each side, and a stack (`gap: :sm`) for the name and the other details. There is no page heading above it. Back and Edit stay in the top bar.
+
+### Changed
+
+- The identity no longer uses `declare_single_child` for attachments. Slot cardinality is what keeps one file in each slot. A second file in a slot revises that attachment. A trashed file does not occupy the slot, so the next upload creates a new attachment.
+- `create_upload` takes an optional `slot`. Omit it and the picture slot `image` is used, so an existing client that uploads and then calls set image still works. Send `background` for the cover. A signed blob is only accepted for the slot it was issued for.
+- Development and dummy apps pin Attachable `v0.46.0` (`~> 0.46`) and FlatPack `v0.5.9` (`~> 0.5`). The gemspec floors are Attachable `>= 0.46.0` and FlatPack `>= 0.5.8`, `< 1.0`. FlatPack 0.5.8 removes the empty strip under `cover.overlap`, so the show card uses the same padding on the top and the bottom of the body.
+
+### Upgrade notes
+
+Pin `v0.17.0`. This needs a migration.
+
+1. Install and run Attachable `v0.46.0` migrations first. That release adds the nullable `slot` column on attachments.
+2. Then install and run this gem's migration. It sets `slot` to `image` on existing identity attachments whose slot is still empty. `down` clears `image` and `background` slots on those rows.
+
+`create_upload` without `slot` still uploads the picture. Nothing breaks for an existing API or MCP client. Send `slot` `background`, then `workspace_set_background_image`, for a cover. Hosts that include MCP tools from `McpCopy.tool_names` pick up the two new names.
+
+A picture that was trashed no longer comes back when a new picture is stored. The new file is a new attachment in the `image` slot. Importing a second picture replaces the current one instead of raising `SlotTaken`.
+
+Compare [v0.16.1...v0.17.0](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.16.1...v0.17.0).
+
 ## [0.16.1] - 2026-12-16
 
 ### Changed

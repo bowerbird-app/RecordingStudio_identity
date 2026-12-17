@@ -11,7 +11,9 @@ class McpCopyRegistrationTest < ActionDispatch::IntegrationTest
     update_current_workspace
     update_workspace
     workspace_create_upload
+    workspace_remove_background_image
     workspace_remove_image
+    workspace_set_background_image
     workspace_set_image
   ].freeze
 

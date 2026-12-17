@@ -311,8 +311,16 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
 
     get recording_studio_identity.identity_path(identity)
     assert_response :success
+    assert_select "h1", count: 0
+    assert_select "h2", text: "Northwind"
+    assert_select "p", text: "Company"
+    assert_select "[data-fp-page-layout-width=narrow]", count: 0
+    assert_select "[class*='md:grid-cols-2']"
+    assert_select "[data-fp-card-padding=md][class*='p-[var(--card-padding-md)]']"
+    assert_select "[class*='pt-[var(--space-2)]']", count: 0
     assert_select "span", text: "No"
     assert_select "img[alt='Northwind image']", count: 0
+    assert_select "img.fp-cover__image", count: 0
 
     get recording_studio_identity.edit_identity_path(identity)
     assert_response :success
@@ -363,8 +371,28 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_response :success
+    assert_select "h2", text: "Northwind"
+    assert_select "p", text: "Company"
     assert_select "img[alt='Northwind image']"
+    assert_select "img.fp-cover__image", count: 0
     assert_select "span", text: "No", count: 0
+
+    patch recording_studio_identity.identity_path(identity), params: {
+      identity: {
+        name: "Northwind",
+        kind: "company",
+        description: "An independent agency",
+        website_url: "https://example.com",
+        background_image: fixture_file("portrait.png")
+      }
+    }
+    assert_redirected_to recording_studio_identity.identity_path(identity)
+    refute_nil RecordingStudioIdentity.background_image(identity.reload)
+
+    follow_redirect!
+    assert_response :success
+    assert_select "img[alt='Northwind image']"
+    assert_select "img.fp-cover__image"
   end
 
   test "avatar variants use vips when the host did not choose a processor" do
@@ -379,8 +407,9 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     get recording_studio_identity.identity_path(identity)
 
     assert_response :success
-    assert_identity_text "h1", "Marco's space"
-    assert_identity_text "title", "Marco's space"
+    assert_select "h1", count: 0
+    assert_identity_text "h2", "Marco's space"
+    assert_identity_text "title", "Press profiles"
     refute_includes response.body, "&amp;#39;"
 
     get recording_studio_identity.edit_identity_path(identity)
@@ -401,7 +430,8 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     get recording_studio_identity.identity_path(identity)
 
     assert_response :success
-    assert_identity_text "h1", "Marco's <i>space</i>"
+    assert_select "h1", count: 0
+    assert_identity_text "h2", "Marco's <i>space</i>"
     refute_includes response.body, "<i>space</i>"
   end
 
@@ -789,12 +819,12 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     )
   end
 
-  def issued_blob(recording, filename = "portrait.png")
+  def issued_blob(recording, filename = "portrait.png", slot: "image")
     ActiveStorage::Blob.create_and_upload!(
       io: StringIO.new(tiny_png),
       filename: filename,
       content_type: "image/png",
-      metadata: RecordingStudioAttachable::DirectUpload.metadata_for(recording: recording, actor: @user)
+      metadata: RecordingStudioAttachable::DirectUpload.metadata_for(recording: recording, actor: @user, slot: slot)
     )
   end
 

@@ -2,8 +2,6 @@
 # development, test). The code here should be idempotent so that it can be executed at any point in every environment.
 # The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
 
-require "zlib"
-
 find_or_record_child = lambda do |recordable, root_recording, parent_recording|
   RecordingStudio::Recording.kept.find_by(
     root_recording: root_recording,
@@ -15,24 +13,6 @@ find_or_record_child = lambda do |recordable, root_recording, parent_recording|
     root_recording: root_recording,
     parent_recording: parent_recording
   ).recording
-end
-
-placeholder_image_png = lambda do
-  size = 64
-  center = (size - 1) / 2.0
-  radius = size * 0.32
-  rows = Array.new(size) do |y|
-    pixels = Array.new(size) do |x|
-      ((x - center)**2) + ((y - center)**2) <= radius**2 ? "\xF0\x5A\x28\xFF".b : "\x11\x11\x11\xFF".b
-    end
-    "\x00".b + pixels.join.b
-  end
-  chunk = ->(type, data) { [data.bytesize].pack("N") + type + data + [Zlib.crc32(type + data)].pack("N") }
-
-  "\x89PNG\r\n\x1A\n".b +
-    chunk.call("IHDR".b, [size, size, 8, 6, 0, 0, 0].pack("N2C5")) +
-    chunk.call("IDAT".b, Zlib::Deflate.deflate(rows.join.b)) +
-    chunk.call("IEND".b, "".b)
 end
 
 # Create the admin user
@@ -81,6 +61,35 @@ begin
     RecordingStudioIdentity.create(parent, actor: user, kind: kind, name: name, **fields)
   end
 
+  # Dummy photos and the company mark are generated locally for this app.
+  # They are original files, not a third-party download.
+  attach_seed_image = lambda do |identity, slot:, filename:|
+    current = if slot == "background"
+      RecordingStudioIdentity.background_image(identity)
+    else
+      RecordingStudioIdentity.image(identity)
+    end
+    current_name = current&.recordable&.file&.blob&.filename&.to_s
+    return if current_name == filename
+
+    if current
+      if slot == "background"
+        RecordingStudioIdentity.remove_background_image(identity, actor: user)
+      else
+        RecordingStudioIdentity.remove_image(identity, actor: user)
+      end
+    end
+
+    File.open(Rails.root.join("db/seed_images/#{filename}"), "rb") do |io|
+      args = { io: io, filename: filename, content_type: "image/jpeg", actor: user }
+      if slot == "background"
+        RecordingStudioIdentity.attach_background_file(identity, **args)
+      else
+        RecordingStudioIdentity.attach_file(identity, **args)
+      end
+    end
+  end
+
   sarah = ensure_identity.call(
     root_recording,
     kind: "person",
@@ -88,19 +97,19 @@ begin
     description: "Photographer and creator",
     website_url: "https://example.com"
   )
-  if RecordingStudioIdentity.image(sarah).nil?
-    blob = ActiveStorage::Blob.create_and_upload!(
-      io: StringIO.new(placeholder_image_png.call),
-      filename: "sarah-jones.png",
-      content_type: "image/png",
-      metadata: RecordingStudioAttachable::DirectUpload.metadata_for(recording: sarah, actor: user)
-    )
-    RecordingStudioIdentity.set_image(
-      sarah,
-      signed_blob_id: blob.signed_id(purpose: RecordingStudioAttachable::DirectUpload::PURPOSE),
-      actor: user
-    )
-  end
+  attach_seed_image.call(sarah, slot: "image", filename: "sarah-jones.jpg")
+  attach_seed_image.call(sarah, slot: "background", filename: "sarah-jones-cover.jpg")
+
+  fieldnote = ensure_identity.call(
+    agency_recording,
+    kind: "company",
+    name: "Fieldnote",
+    description: "A small press",
+    website_url: "https://example.com/fieldnote"
+  )
+  attach_seed_image.call(fieldnote, slot: "image", filename: "fieldnote-logo.jpg")
+  attach_seed_image.call(fieldnote, slot: "background", filename: "fieldnote-cover.jpg")
+
   ensure_identity.call(agency_recording, kind: "company", name: "Northwind", description: "An independent agency")
   ensure_identity.call(agency_recording, kind: "brand", name: "Dove")
   ensure_identity.call(project_recording, kind: "organisation", name: "Harbour Trust")

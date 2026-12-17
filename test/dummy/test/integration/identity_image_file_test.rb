@@ -122,7 +122,9 @@ class IdentityImageFileTest < ActionDispatch::IntegrationTest
       io: StringIO.new(TINY_PNG),
       filename: "mark.png",
       content_type: "image/png",
-      metadata: RecordingStudioAttachable::DirectUpload.metadata_for(recording: @identity, actor: @user)
+      metadata: RecordingStudioAttachable::DirectUpload.metadata_for(
+        recording: @identity, actor: @user, slot: "image"
+      )
     )
     blob.signed_id(purpose: RecordingStudioAttachable::DirectUpload::PURPOSE)
   end

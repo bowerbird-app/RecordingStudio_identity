@@ -1,0 +1,16 @@
+<%# locals: (identity:) %>
+<% background = identity && RecordingStudioIdentity.background_image(identity) %>
+<% display_name = background && RecordingStudioIdentity.display_name(identity) %>
+<% src = background && authorized_attachment_preview_path(background, :large) %>
+<% alt = display_name && identity_t("image.background_alt", name: display_name) %>
+<%= render FlatPack::ImageInput::Component.new(
+  name: "identity[background_image]",
+  src: src,
+  alt: alt,
+  label: identity_t("fields.background"),
+  shape: :rounded,
+  size: :xl,
+  accept: identity_image_accept,
+  remove_name: (background ? "identity[remove_background_image]" : nil),
+  data: { testid: "identity-background-field" }
+) %>

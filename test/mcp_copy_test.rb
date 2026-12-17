@@ -50,7 +50,9 @@ class McpCopyTest < Minitest::Test
     update_current_workspace
     update_workspace
     workspace_create_upload
+    workspace_remove_background_image
     workspace_remove_image
+    workspace_set_background_image
     workspace_set_image
   ].freeze
 
@@ -61,6 +63,10 @@ class McpCopyTest < Minitest::Test
     assert_equal "workspace_create_upload", RecordingStudioIdentity::McpCopy.tool_name(:create_upload)
     assert_equal "workspace_set_image", RecordingStudioIdentity::McpCopy.tool_name(:identity_set_image)
     assert_equal "workspace_remove_image", RecordingStudioIdentity::McpCopy.tool_name(:identity_remove_image)
+    assert_equal "workspace_set_background_image",
+                 RecordingStudioIdentity::McpCopy.tool_name(:identity_set_background_image)
+    assert_equal "workspace_remove_background_image",
+                 RecordingStudioIdentity::McpCopy.tool_name(:identity_remove_background_image)
     assert_equal "list_workspaces", RecordingStudioIdentity::McpCopy.tool_name(:list)
     assert_equal "show_workspace", RecordingStudioIdentity::McpCopy.tool_name(:show)
     assert_equal "create_workspace", RecordingStudioIdentity::McpCopy.tool_name(:create)
@@ -174,43 +180,45 @@ class McpCopyTest < Minitest::Test
     refute_includes remove.fetch(:description), RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
     assert_equal "Upload workspace picture", upload.fetch(:title)
     refute_includes upload.fetch(:description), RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
-    assert_equal CREATE_UPLOAD_FIELD_DESCRIPTIONS, upload.fetch(:input)
+    upload_fields = RecordingStudioAttachable::Api::AttachmentCopy::Fields
+    upload_inputs = upload_fields.create_upload.merge(upload_fields::SLOT).to_h do |field, meta|
+      [field.to_s, { description: meta.fetch(:description) }]
+    end
+    assert_equal upload_inputs, upload.fetch(:input)
     assert_equal(
-      "Prepares a direct upload for this workspace's one picture. This step does not attach the file. " \
+      "Prepares a direct upload for this workspace's picture or cover. This step does not attach the file. " \
       "The path id is the recording id. Create, list, and show return it as id. " \
+      "Omit slot to upload the picture. Send slot background for the cover. " \
       "For a direct upload, send filename, byte_size, checksum, and content_type. " \
       "checksum is the file's MD5, Base64-encoded. " \
       "content_type must be an image type (image/*). byte_size must be at most 10 MB. " \
       "When you cannot PUT the bytes, send data with filename, or send file. " \
       "Send rights_confirmed true only after the user confirms they have the right to upload. " \
       "Returns signed_blob_id, upload.url, upload.headers, and expires_at. " \
-      "PUT the file bytes to upload.url with upload.headers, then call workspace_set_image with signed_blob_id. " \
+      "PUT the file bytes to upload.url with upload.headers, then call workspace_set_image " \
+      "or workspace_set_background_image with signed_blob_id. " \
       "The upload URL and the signed id expire. The default lifetime is 5 minutes. " \
-      "The signed id only works for this workspace and the same actor.",
+      "The signed id only works for this workspace, the same actor, and the slot it was issued for.",
       upload.fetch(:description)
     )
     assert_equal(
       "#{upload.fetch(:description)} #{RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS}",
       RecordingStudioIdentity::Api::ImageActionCopy::CREATE_UPLOAD_DESCRIPTION
     )
-    assert_equal(
-      CREATE_UPLOAD_FIELD_DESCRIPTIONS,
-      RecordingStudioAttachable::Api::AttachmentCopy::Fields.create_upload.to_h do |field, meta|
-        [field.to_s, { description: meta.fetch(:description) }]
-      end
-    )
+    assert_equal upload_inputs, RecordingStudioIdentity::McpCopy::ACTION_COPY.fetch(:create_upload).fetch(:input)
+    assert upload_inputs.key?("slot")
     assert_includes openapi_set, RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
     assert_includes openapi_remove, RecordingStudioIdentity::Api::ImageActionCopy::NEEDS_EDIT_ACCESS
     assert_equal(
-      "The picture is the one Attachable image on this workspace, stored under the name image. " \
+      "The picture is the image slot on this workspace. " \
       "Use this to store the first picture or replace the current one. " \
-      "Call create_upload on this workspace first. " \
+      "Call create_upload on this workspace first. Omit slot, or send slot image. " \
       "It returns signed_blob_id, upload.url, and upload.headers. " \
       "PUT the file bytes to upload.url with upload.headers, then pass signed_blob_id here. " \
       "A signed id from another recording or another actor is rejected. " \
       "Needs edit access. A trashed workspace is rejected. " \
-      "Allowed files are image types (image/*), up to 10 MB. This workspace holds one picture. " \
-      "Replacing revises that attachment recording and restores it when it was trashed.",
+      "Allowed files are image types (image/*), up to 10 MB. This slot holds one picture. " \
+      "Replacing revises that attachment recording.",
       openapi_set
     )
     assert_equal(
@@ -218,7 +226,7 @@ class McpCopyTest < Minitest::Test
       "Needs edit access. A trashed workspace is rejected. " \
       "If there is no picture, or that picture is already trashed, the call succeeds and changes nothing. " \
       "Otherwise the attachment is trashed. This API does not restore it. " \
-      "A later set image revises that same attachment.",
+      "A later set image stores a new picture in that slot.",
       openapi_remove
     )
   end
@@ -232,7 +240,9 @@ class McpCopyTest < Minitest::Test
       update_current_workspace
       update_workspace
       workspace_create_upload
+      workspace_remove_background_image
       workspace_remove_image
+      workspace_set_background_image
       workspace_set_image
     ]
     strings = [
@@ -244,6 +254,10 @@ class McpCopyTest < Minitest::Test
       RecordingStudioIdentity::McpCopy::CurrentCopy::SHOW_CURRENT_DESCRIPTION,
       RecordingStudioIdentity::McpCopy::CurrentCopy::UPDATE_CURRENT_DESCRIPTION,
       RecordingStudioIdentity::Api::ImageActionCopy::SET_IMAGE_DESCRIPTION,
+      RecordingStudioIdentity::Api::ImageActionCopy::SET_BACKGROUND_DESCRIPTION,
+      RecordingStudioIdentity::Api::ImageActionCopy::REMOVE_BACKGROUND_DESCRIPTION,
+      RecordingStudioIdentity::McpCopy::SET_BACKGROUND_DESCRIPTION,
+      RecordingStudioIdentity::McpCopy::REMOVE_BACKGROUND_DESCRIPTION,
       RecordingStudioIdentity::McpCopy::CREATE_UPLOAD_MCP_DESCRIPTION,
       RecordingStudioIdentity::Api::ImageActionCopy::CREATE_UPLOAD_DESCRIPTION,
       RecordingStudioIdentity::Api::ImageActionCopy::REMOVE_IMAGE_DESCRIPTION,

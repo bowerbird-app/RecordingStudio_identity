@@ -4,21 +4,24 @@ require "test_helper"
 
 class RecordingStudioIdentityTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.16.1", ::RecordingStudioIdentity::VERSION
+    assert_equal "0.17.0", ::RecordingStudioIdentity::VERSION
   end
 
   def test_engine_exists
     assert_kind_of Class, ::RecordingStudioIdentity::Engine
   end
 
-  def test_image_slot_uses_core_single_child_and_drops_the_kept_sql_alias
+  def test_image_slot_uses_attachable_slots_and_drops_the_kept_sql_alias
     root = File.expand_path("..", __dir__)
     engine = File.read(File.join(root, "lib/recording_studio_identity/engine.rb"))
     slots = File.read(File.join(root, "lib/recording_studio_identity/slots.rb"))
     capability = File.read(File.join(root, "lib/recording_studio_identity/capability.rb"))
+    identity = File.read(File.join(root, "app/models/recording_studio_identity/identity.rb"))
 
-    assert_includes engine, 'key: "recording_studio_identity.image"'
-    assert_includes engine, "declare_single_child("
+    refute_includes engine, 'key: "recording_studio_identity.image"'
+    refute_includes engine, "declare_single_child("
+    assert_includes identity, "image: { cardinality: :one }"
+    assert_includes identity, "background: { cardinality: :one }"
     refute_includes engine, "Slots::Validation"
     refute_includes engine, "Capabilities::Trashable"
     assert_includes engine, "enable_capability(:trashable, on: IMAGE_TYPE)"
@@ -35,9 +38,9 @@ class RecordingStudioIdentityTest < Minitest::Test
     assert_includes gemspec, 'spec.add_dependency "recording_studio", ">= 7.0", "< 8.0"'
     refute_includes gemspec, '">= 6.14.0"'
     refute_includes gemspec, '"< 5"'
-    assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.3.3", "< 1.0"'
+    assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.5.8", "< 1.0"'
     assert_includes gemspec, 'spec.add_dependency "recording_studio_accessible", ">= 0.42.0"'
-    assert_includes gemspec, 'spec.add_dependency "recording_studio_attachable", ">= 0.37.1"'
+    assert_includes gemspec, 'spec.add_dependency "recording_studio_attachable", ">= 0.46.0"'
     assert_includes gemspec, 'spec.add_dependency "recording_studio_trashable", ">= 0.16.0"'
   end
 
@@ -74,9 +77,9 @@ class RecordingStudioIdentityTest < Minitest::Test
     assert_includes root_gemfile,
                     recording_studio_pin("recording_studio", "~> 7.8", "bowerbird-app/RecordingStudio", "v7.8.0")
     assert_includes root_gemfile, recording_studio_pin(
-      "recording_studio_attachable", "~> 0.40", "bowerbird-app/RecordingStudio_attachable", "v0.40.0"
+      "recording_studio_attachable", "~> 0.46", "bowerbird-app/RecordingStudio_attachable", "v0.46.0"
     )
-    assert_includes root_gemfile, recording_studio_pin("flat_pack", "~> 0.3", "bowerbird-app/flatpack", "v0.3.3")
+    assert_includes root_gemfile, recording_studio_pin("flat_pack", "~> 0.5", "bowerbird-app/flatpack", "v0.5.9")
     refute_includes gemfile, 'tag: "v6.3.0"'
     refute_includes gemfile, 'tag: "v4.7.1"'
     refute_includes gemfile, 'tag: "v4.7.0"'
@@ -86,7 +89,7 @@ class RecordingStudioIdentityTest < Minitest::Test
       "recording_studio_accessible", "~> 0.58", "bowerbird-app/RecordingStudio_accessible", "v0.58.0"
     )
     assert_includes gemfile, recording_studio_pin(
-      "recording_studio_attachable", "~> 0.40", "bowerbird-app/RecordingStudio_attachable", "v0.40.0"
+      "recording_studio_attachable", "~> 0.46", "bowerbird-app/RecordingStudio_attachable", "v0.46.0"
     )
     assert_includes gemfile, recording_studio_pin(
       "recording_studio_trashable", "~> 1.3", "bowerbird-app/RecordingStudio_trashable", "v1.3.0", require: false
@@ -139,7 +142,7 @@ class RecordingStudioIdentityTest < Minitest::Test
     assert_includes gemfile, recording_studio_pin(
       "recording_studio_icons", "~> 0.5", "bowerbird-app/RecordingStudio_icons", "v0.5.0"
     )
-    assert_includes gemfile, recording_studio_pin("flat_pack", "~> 0.3", "bowerbird-app/flatpack", "v0.3.3")
+    assert_includes gemfile, recording_studio_pin("flat_pack", "~> 0.5", "bowerbird-app/flatpack", "v0.5.9")
     refute_includes gemfile, 'tag: "v0.1.196"'
     refute_includes gemfile, "recording_studio/v3.0.0"
     refute_includes gemfile, 'tag: "v4.4.0"'

@@ -19,7 +19,10 @@ module RecordingStudioIdentity
       create: :create,
       update: :update
     }.freeze
-    ACTIONS = %i[create_upload identity_set_image identity_remove_image].freeze
+    ACTIONS = %i[
+      create_upload identity_set_image identity_remove_image
+      identity_set_background_image identity_remove_background_image
+    ].freeze
     CURRENT = %i[show_current_identity update_current_identity].freeze
     TOOL_NAMES = {
       list: "list_workspaces",
@@ -30,7 +33,9 @@ module RecordingStudioIdentity
       update_current_identity: "update_current_workspace",
       create_upload: "workspace_create_upload",
       identity_set_image: "workspace_set_image",
-      identity_remove_image: "workspace_remove_image"
+      identity_remove_image: "workspace_remove_image",
+      identity_set_background_image: "workspace_set_background_image",
+      identity_remove_background_image: "workspace_remove_background_image"
     }.freeze
 
     module_function

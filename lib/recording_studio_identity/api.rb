@@ -11,7 +11,8 @@ module RecordingStudioIdentity
     FIELDS = %i[name kind description website_url].freeze
     OUTPUT_KEYS = { name: { type: "string" }, kind: { type: "string" },
                     description: { type: "string", nullable: true }, website_url: { type: "string", nullable: true },
-                    image_url: { type: "string", nullable: true } }.freeze
+                    image_url: { type: "string", nullable: true },
+                    background_image_url: { type: "string", nullable: true } }.freeze
 
     module_function
 
@@ -38,7 +39,10 @@ module RecordingStudioIdentity
     def type_options(api)
       {
         api:, operations: %i[index show create update], auto_capability_actions: false,
-        capability_actions: %i[create_upload identity_set_image identity_remove_image],
+        capability_actions: %i[
+          create_upload identity_set_image identity_remove_image
+          identity_set_background_image identity_remove_background_image
+        ],
         serializer: method(:serialize_fields),
         output_keys: OUTPUT_KEYS, writable_attributes: FIELDS,
         openapi: openapi_docs
@@ -59,15 +63,18 @@ module RecordingStudioIdentity
     end
 
     def serialize_fields(identity, context: nil, **)
-      FIELDS.index_with { |field| identity.public_send(field) }.merge(image_url: image_url_for(context&.recording))
+      recording = context&.recording
+      FIELDS.index_with { |field| identity.public_send(field) }.merge(
+        image_url: file_url_for(recording && RecordingStudioIdentity.image(recording)),
+        background_image_url: file_url_for(recording && RecordingStudioIdentity.background_image(recording))
+      )
     end
 
-    def image_url_for(recording)
-      image = recording && RecordingStudioIdentity.image(recording)
-      return if image.nil?
+    def file_url_for(attachment)
+      return if attachment.nil?
 
-      rails_url = RecordingStudioAttachable::Engine.routes.url_helpers.attachment_file_path(image)
-      image.recordable.original_url(rails_url: rails_url)
+      rails_url = RecordingStudioAttachable::Engine.routes.url_helpers.attachment_file_path(attachment)
+      attachment.recordable.original_url(rails_url: rails_url)
     end
 
     def kind_values
@@ -89,11 +96,10 @@ module RecordingStudioIdentity
       {
         type: "object",
         properties: {
-          name: { type: "string" },
-          kind: { type: "string", enum: kind_values },
-          description: { type: "string" },
-          website_url: { type: "string" },
-          image_url: { type: "string", nullable: true }
+          name: { type: "string" }, kind: { type: "string", enum: kind_values },
+          description: { type: "string" }, website_url: { type: "string" },
+          image_url: { type: "string", nullable: true },
+          background_image_url: { type: "string", nullable: true }
         }
       }
     end
@@ -111,7 +117,8 @@ module RecordingStudioIdentity
     def show_docs
       docs("Show workspace",
            "Returns one workspace. Needs Accessible view on it. A match outside this workspace is not found. " \
-           "image_url is the picture URL, or null when there is no picture or that picture is trashed.")
+           "image_url is the picture URL, or null when there is no picture or that picture is trashed. " \
+           "background_image_url is the cover URL, or null when there is no cover or that cover is trashed.")
     end
 
     def create_docs

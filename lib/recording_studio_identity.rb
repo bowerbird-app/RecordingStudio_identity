@@ -21,7 +21,8 @@ require "recording_studio_identity/engine"
 module RecordingStudioIdentity
   IDENTITY_TYPE = "RecordingStudioIdentity::Identity"
   IMAGE_TYPE = "RecordingStudioAttachable::Attachment"
-  IMAGE_NAME = "image"
+  IMAGE_SLOT = "image"
+  BACKGROUND_SLOT = "background"
   ACTIONS = %i[view create update trash restore].freeze
   private_constant :ACTIONS
 
@@ -200,59 +201,39 @@ module RecordingStudioIdentity
     end
 
     def set_image(identity, signed_blob_id:, actor:)
-      current = live_identity_for_write!(identity, actor)
-      host_write do
-        RecordingStudio::Recording.transaction do
-          existing = Slots.occupant(current, IMAGE_TYPE)
-          existing ? replace_image!(existing, signed_blob_id, actor) : upload_image!(current, signed_blob_id, actor)
-        end
-      end
-      current
-    rescue RecordingStudioAttachable::StorageLimitError, ArgumentError => e
-      raise ImageRejected, e.message
+      store_slotted_image(identity, signed_blob_id:, actor:, slot: IMAGE_SLOT)
+    end
+
+    def set_background_image(identity, signed_blob_id:, actor:)
+      store_slotted_image(identity, signed_blob_id:, actor:, slot: BACKGROUND_SLOT)
     end
 
     def attach_file(identity, io:, filename:, content_type:, actor:)
-      current = live_identity_for_write!(identity, actor)
-      blob = posted_image_blob!(current, io: io, filename: filename, content_type: content_type, actor: actor)
-      set_image(current, signed_blob_id: RecordingStudioAttachable::DirectUpload.sign(blob), actor: actor)
+      attach_slotted_file(identity, { io:, filename:, content_type: }, actor:, slot: IMAGE_SLOT)
+    end
+
+    def attach_background_file(identity, io:, filename:, content_type:, actor:)
+      attach_slotted_file(identity, { io:, filename:, content_type: }, actor:, slot: BACKGROUND_SLOT)
     end
 
     def import_image(identity, io:, filename:, content_type:, actor:)
-      current = live_identity_for_write!(identity, actor)
-      host_write do
-        result = RecordingStudioAttachable::Services::ImportAttachment.call(
-          parent_recording: current,
-          io: io,
-          filename: filename,
-          content_type: content_type,
-          actor: actor,
-          name: IMAGE_NAME
-        )
-        raise ImageRejected, result.error if result.failure?
-      end
-      current
-    rescue RecordingStudio::SlotTaken
-      raise ImageRejected.new(Slots::MESSAGES.fetch(:image), copy_key: "messages.image_taken")
+      import_slotted_image(identity, { io:, filename:, content_type: }, actor:, slot: IMAGE_SLOT)
     end
 
     def remove_image(identity, actor:)
-      current = live_identity_for_write!(identity, actor)
-      image = Slots.occupant(current, IMAGE_TYPE)
-      return current if image.nil? || !kept?(image)
+      remove_slotted_image(identity, actor:, slot: IMAGE_SLOT)
+    end
 
-      host_write do
-        RecordingStudio::Recording.transaction do
-          result = RecordingStudioAttachable::Services::RemoveAttachment.call(attachment_recording: image, actor: actor)
-          raise ImageRejected, result.error if result.failure?
-        end
-      end
-      current
+    def remove_background_image(identity, actor:)
+      remove_slotted_image(identity, actor:, slot: BACKGROUND_SLOT)
     end
 
     def image(identity)
-      image = Slots.occupant(identity!(identity), IMAGE_TYPE)
-      image if image && kept?(image)
+      slotted_image(identity, IMAGE_SLOT)
+    end
+
+    def background_image(identity)
+      slotted_image(identity, BACKGROUND_SLOT)
     end
 
     def display_name(identity)
@@ -407,7 +388,7 @@ module RecordingStudioIdentity
           idempotency_key: key
         ).recording
       end
-      upload_image!(recording, signed_blob_id, actor) if signed_blob_id.present?
+      upload_image!(recording, signed_blob_id, actor, slot: IMAGE_SLOT) if signed_blob_id.present?
       recording
     end
 
@@ -451,21 +432,18 @@ module RecordingStudioIdentity
       end
     end
 
-    def posted_image_blob!(identity, io:, filename:, content_type:, actor:)
+    def posted_image_blob!(identity, file, actor:, slot:)
       RecordingStudioAttachable::DirectUpload.prepare_from_io!(
-        recording: identity,
-        actor: actor,
-        io: io,
-        filename: filename,
-        declared_type: content_type
+        recording: identity, actor: actor, io: file.fetch(:io), filename: file.fetch(:filename),
+        declared_type: file.fetch(:content_type), slot: slot
       )
     rescue RecordingStudioAttachable::StorageLimitError, ArgumentError => e
       raise ImageRejected, e.message
     end
 
-    def upload_image!(identity, signed_blob_id, actor)
+    def upload_image!(identity, signed_blob_id, actor, slot:)
       result = RecordingStudioAttachable::Services::RecordAttachmentUpload.call(
-        parent_recording: identity, signed_blob_id: signed_blob_id, actor: actor, name: IMAGE_NAME
+        parent_recording: identity, signed_blob_id: signed_blob_id, actor: actor, name: slot, slot: slot
       )
       raise ImageRejected, result.error if result.failure?
     rescue RecordingStudio::SlotTaken
@@ -474,17 +452,53 @@ module RecordingStudioIdentity
       raise ImageRejected, e.message
     end
 
-    def replace_image!(image, signed_blob_id, actor)
-      result = RecordingStudioAttachable::Services::ReplaceAttachmentFile.call(
-        attachment_recording: image, signed_blob_id: signed_blob_id, actor: actor, name: IMAGE_NAME
-      )
-      raise ImageRejected, result.error if result.failure?
-      return if kept?(image)
+    def store_slotted_image(identity, signed_blob_id:, actor:, slot:)
+      current = live_identity_for_write!(identity, actor)
+      host_write { upload_image!(current, signed_blob_id, actor, slot: slot) }
+      current
+    rescue RecordingStudioAttachable::StorageLimitError, ArgumentError => e
+      raise ImageRejected, e.message
+    end
 
-      restored = RecordingStudioAttachable::Services::RestoreAttachment.call(
-        attachment_recording: image.reload, actor: actor
-      )
-      raise ImageRejected, restored.error if restored.failure?
+    def attach_slotted_file(identity, file, actor:, slot:)
+      current = live_identity_for_write!(identity, actor)
+      blob = posted_image_blob!(current, file, actor: actor, slot: slot)
+      signed_blob_id = RecordingStudioAttachable::DirectUpload.sign(blob)
+      store_slotted_image(current, signed_blob_id:, actor:, slot:)
+    end
+
+    def import_slotted_image(identity, file, actor:, slot:)
+      current = live_identity_for_write!(identity, actor)
+      host_write do
+        result = RecordingStudioAttachable::Services::ImportAttachment.call(
+          parent_recording: current, io: file.fetch(:io), filename: file.fetch(:filename),
+          content_type: file.fetch(:content_type), actor: actor, name: slot, slot: slot
+        )
+        raise ImageRejected, result.error if result.failure?
+      end
+      current
+    rescue RecordingStudio::SlotTaken
+      raise ImageRejected.new(Slots::MESSAGES.fetch(:image), copy_key: "messages.image_taken")
+    end
+
+    def remove_slotted_image(identity, actor:, slot:)
+      current = live_identity_for_write!(identity, actor)
+      file = slotted_image(current, slot)
+      return current if file.nil?
+
+      host_write do
+        result = RecordingStudioAttachable::Services::RemoveAttachment.call(
+          attachment_recording: file, actor: actor, slot: slot
+        )
+        raise ImageRejected, result.error if result.failure?
+      end
+      current
+    end
+
+    def slotted_image(identity, slot)
+      recording = identity!(identity)
+      file = recording.attachment(slot: slot)
+      file if file && kept?(file)
     end
   end
 end

@@ -101,8 +101,11 @@ class RecordingStudioDeclarationsTest < ActiveSupport::TestCase
     assert_equal :one, RecordingStudio.capability_options(:identities, for: "Workspace").to_h[:allow]
   end
 
-  test "image and a one-identity parent are pairwise single children" do
-    assert RecordingStudio.single_child?(
+  test "image and background are one file each and a one-identity parent stays single" do
+    slots = RecordingStudio.capability_options(:attachable, for: "RecordingStudioIdentity::Identity").to_h[:slots]
+    assert_equal :one, slots.fetch(:image).fetch(:cardinality)
+    assert_equal :one, slots.fetch(:background).fetch(:cardinality)
+    refute RecordingStudio.single_child?(
       "RecordingStudioAttachable::Attachment",
       under: "RecordingStudioIdentity::Identity"
     )

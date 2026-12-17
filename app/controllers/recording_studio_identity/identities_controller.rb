@@ -50,6 +50,7 @@ module RecordingStudioIdentity
         **identity_params
       )
       apply_submitted_image!(identity) if submitted_image_blob_id.blank?
+      apply_submitted_background!(identity)
       redirect_to_saved_identity(identity, notice: flash_was_added(identity))
     rescue ImageRejected => e
       render_rejected_image(identity, e)
@@ -78,6 +79,7 @@ module RecordingStudioIdentity
     def update
       identity = RecordingStudioIdentity.update(@identity, actor: current_identity_actor, **update_params)
       apply_submitted_image!(identity)
+      apply_submitted_background!(identity)
       redirect_to_saved_identity(identity, notice: flash_was_saved(identity))
     rescue Invalid => e
       @record = e.record
@@ -128,6 +130,27 @@ module RecordingStudioIdentity
     def remove_image
       RecordingStudioIdentity.remove_image(@identity, actor: current_identity_actor)
       redirect_to edit_identity_path(@identity), notice: flash_image_removed, status: :see_other
+    rescue ImageRejected => e
+      redirect_to edit_identity_path(@identity), alert: user_message(e), status: :see_other
+    end
+
+    def set_background_image
+      signed_blob_id = string_param(:background_image, :signed_blob_id)
+      unless signed_blob_id
+        return redirect_to(edit_identity_path(@identity), alert: flash_choose_background, status: :see_other)
+      end
+
+      RecordingStudioIdentity.set_background_image(
+        @identity, signed_blob_id: signed_blob_id, actor: current_identity_actor
+      )
+      redirect_to edit_identity_path(@identity), notice: flash_background_updated, status: :see_other
+    rescue ImageRejected => e
+      redirect_to edit_identity_path(@identity), alert: user_message(e), status: :see_other
+    end
+
+    def remove_background_image
+      RecordingStudioIdentity.remove_background_image(@identity, actor: current_identity_actor)
+      redirect_to edit_identity_path(@identity), notice: flash_background_removed, status: :see_other
     rescue ImageRejected => e
       redirect_to edit_identity_path(@identity), alert: user_message(e), status: :see_other
     end
@@ -216,6 +239,22 @@ module RecordingStudioIdentity
       end
     end
 
+    def apply_submitted_background!(identity)
+      if (blob_id = submitted_background_blob_id)
+        RecordingStudioIdentity.set_background_image(identity, signed_blob_id: blob_id, actor: current_identity_actor)
+      elsif (file = uploaded_background_file)
+        RecordingStudioIdentity.attach_background_file(
+          identity,
+          io: file,
+          filename: file.original_filename,
+          content_type: file.content_type,
+          actor: current_identity_actor
+        )
+      elsif remove_submitted_background?
+        RecordingStudioIdentity.remove_background_image(identity, actor: current_identity_actor)
+      end
+    end
+
     def submitted_image_blob_id
       blob_id = string_param(:identity, :signed_blob_id) || string_param(:image, :signed_blob_id)
       return if blob_id.blank?
@@ -227,6 +266,21 @@ module RecordingStudioIdentity
     def remove_submitted_image?
       removed = string_param(:identity, :remove_image) || string_param(:image, :remove)
       removed == "1" && submitted_image_blob_id.blank?
+    end
+
+    def submitted_background_blob_id
+      string_param(:identity, :background_signed_blob_id).presence ||
+        string_param(:background_image, :signed_blob_id).presence
+    end
+
+    def remove_submitted_background?
+      removed = string_param(:identity, :remove_background_image)
+      removed == "1" && submitted_background_blob_id.blank?
+    end
+
+    def uploaded_background_file
+      file = params.dig(:identity, :background_image)
+      file if uploaded_file?(file)
     end
 
     def uploaded_image_file
@@ -258,8 +312,12 @@ module RecordingStudioIdentity
     end
 
     def identity_fields(allowed)
-      permitted = params.expect(identity: allowed + %i[image signed_blob_id remove_image])
-      permitted.except(:image, :signed_blob_id, :remove_image).to_h.symbolize_keys
+      permitted = params.expect(identity: allowed + %i[
+        image signed_blob_id remove_image background_image background_signed_blob_id remove_background_image
+      ])
+      permitted.except(
+        :image, :signed_blob_id, :remove_image, :background_image, :background_signed_blob_id, :remove_background_image
+      ).to_h.symbolize_keys
     end
 
     def user_message(error)
@@ -304,6 +362,18 @@ module RecordingStudioIdentity
 
     def flash_image_removed
       identity_copy("flashes.image_removed")
+    end
+
+    def flash_choose_background
+      identity_copy("flashes.choose_background")
+    end
+
+    def flash_background_updated
+      identity_copy("flashes.background_updated")
+    end
+
+    def flash_background_removed
+      identity_copy("flashes.background_removed")
     end
   end
 end

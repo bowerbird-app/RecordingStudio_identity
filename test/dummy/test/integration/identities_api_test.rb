@@ -231,31 +231,93 @@ class IdentitiesApiTest < ActiveSupport::TestCase
     assert_equal identity, RecordingStudioIdentity.remove_image(identity, actor: @actor)
   end
 
-  test "a second image is rejected and the existing image stays" do
+  test "a second picture replaces the image slot and leaves the background alone" do
     identity = RecordingStudioIdentity.create(@workspace, actor: @actor, kind: "person", name: "Ada")
     RecordingStudioIdentity.set_image(identity, signed_blob_id: issued_signed_id(identity), actor: @actor)
+    RecordingStudioIdentity.set_background_image(
+      identity, signed_blob_id: issued_signed_id(identity, "cover.png", slot: "background"), actor: @actor
+    )
+    picture = RecordingStudioIdentity.image(identity)
+    cover = RecordingStudioIdentity.background_image(identity)
 
-    error = assert_raises(RecordingStudioIdentity::ImageRejected) do
-      RecordingStudioIdentity.import_image(
-        identity,
-        io: StringIO.new(TINY_PNG),
-        filename: "another.png",
-        content_type: "image/png",
-        actor: @actor
-      )
-    end
-    assert_equal "An identity can have only one image", error.message
-    assert_equal 1, RecordingStudioIdentity::Slots.children(identity, RecordingStudioIdentity::IMAGE_TYPE).count
+    RecordingStudioIdentity.import_image(
+      identity, io: StringIO.new(TINY_PNG), filename: "another.png", content_type: "image/png", actor: @actor
+    )
 
-    assert_raises(RecordingStudio::SlotTaken) do
-      RecordingStudio.record!(
-        action: "created",
-        recordable: RecordingStudioAttachable::Attachment.new(name: "extra"),
-        root_recording: identity.root_recording_or_self,
-        parent_recording: identity,
-        actor: @actor
-      )
-    end
+    assert_equal picture.id, RecordingStudioIdentity.image(identity.reload).id
+    assert_equal "another.png", RecordingStudioIdentity.image(identity).recordable.file.blob.filename.to_s
+    assert_equal cover.id, RecordingStudioIdentity.background_image(identity).id
+    assert_equal "image", picture.reload.recordable.slot
+    assert_equal "background", cover.recordable.slot
+  end
+
+  test "background set replace remove and restore keep one cover" do
+    identity = RecordingStudioIdentity.create(@workspace, actor: @actor, kind: "person", name: "Ada")
+    RecordingStudioIdentity.set_background_image(
+      identity, signed_blob_id: issued_signed_id(identity, "cover.png", slot: "background"), actor: @actor
+    )
+    cover = RecordingStudioIdentity.background_image(identity)
+    assert_equal ["attachment_uploaded"], event_actions(cover)
+
+    RecordingStudioIdentity.set_background_image(
+      identity, signed_blob_id: issued_signed_id(identity, "second.png", slot: "background"), actor: @actor
+    )
+    replaced = RecordingStudioIdentity.background_image(identity.reload)
+    assert_equal cover.id, replaced.id
+    assert_equal "second.png", replaced.recordable.file.blob.filename.to_s
+    assert_includes event_actions(replaced), "attachment_file_replaced"
+    assert_equal 1, active_slot_count(identity, "background")
+
+    RecordingStudioIdentity.remove_background_image(identity, actor: @actor)
+    assert_nil RecordingStudioIdentity.background_image(identity)
+    assert_includes event_actions(cover.reload), "attachment_removed"
+    assert cover.trashed_at
+    assert_equal identity, RecordingStudioIdentity.remove_background_image(identity, actor: @actor)
+
+    restored = RecordingStudioAttachable::Services::RestoreAttachment.call(attachment_recording: cover, actor: @actor)
+    assert restored.success?, restored.error
+    assert_nil cover.reload.trashed_at
+    assert_equal cover.id, RecordingStudioIdentity.background_image(identity).id
+    assert_includes event_actions(cover), "attachment_restored"
+  end
+
+  test "picture and background stay one file each" do
+    identity = RecordingStudioIdentity.create(@workspace, actor: @actor, kind: "person", name: "Ada")
+    RecordingStudioIdentity.set_image(identity, signed_blob_id: issued_signed_id(identity), actor: @actor)
+    RecordingStudioIdentity.set_background_image(
+      identity, signed_blob_id: issued_signed_id(identity, "cover.png", slot: "background"), actor: @actor
+    )
+    picture = RecordingStudioIdentity.image(identity)
+
+    RecordingStudioIdentity.set_image(
+      identity, signed_blob_id: issued_signed_id(identity, "second.png"), actor: @actor
+    )
+    RecordingStudioIdentity.set_background_image(
+      identity, signed_blob_id: issued_signed_id(identity, "third.png", slot: "background"), actor: @actor
+    )
+
+    assert_equal picture.id, RecordingStudioIdentity.image(identity.reload).id
+    assert_equal 1, active_slot_count(identity, "image")
+    assert_equal 1, active_slot_count(identity, "background")
+    assert_equal "second.png", RecordingStudioIdentity.image(identity).recordable.file.blob.filename.to_s
+    assert_equal "third.png", RecordingStudioIdentity.background_image(identity).recordable.file.blob.filename.to_s
+  end
+
+  test "backfill assigns image to an untyped identity picture and down clears it" do
+    identity = RecordingStudioIdentity.create(@workspace, actor: @actor, kind: "person", name: "Ada")
+    RecordingStudioIdentity.set_image(identity, signed_blob_id: issued_signed_id(identity), actor: @actor)
+    picture = RecordingStudioIdentity.image(identity)
+    RecordingStudioAttachable::Attachment.where(id: picture.recordable_id).update_all(slot: nil)
+    assert_nil RecordingStudioIdentity.image(identity.reload)
+
+    migration = backfill_migration
+    migration.up
+    assert_equal "image", picture.reload.recordable.slot
+    assert_equal picture.id, RecordingStudioIdentity.image(identity).id
+
+    migration.down
+    assert_nil picture.reload.recordable.slot
+    assert_nil RecordingStudioIdentity.image(identity)
   end
 
   test "trashing an identity trashes its image and restore brings it back" do
@@ -361,17 +423,33 @@ class IdentitiesApiTest < ActiveSupport::TestCase
     )
   end
 
-  def issued_blob(recording, filename = "portrait.png", content_type: "image/png", body: TINY_PNG)
+  def issued_blob(recording, filename = "portrait.png", content_type: "image/png", body: TINY_PNG, slot: "image")
     ActiveStorage::Blob.create_and_upload!(
       io: StringIO.new(body),
       filename: filename,
       content_type: content_type,
-      metadata: RecordingStudioAttachable::DirectUpload.metadata_for(recording: recording, actor: @actor)
+      metadata: RecordingStudioAttachable::DirectUpload.metadata_for(
+        recording: recording, actor: @actor, slot: slot
+      )
     )
   end
 
-  def issued_signed_id(recording, filename = "portrait.png")
-    issued_signed_id_for(issued_blob(recording, filename))
+  def event_actions(recording)
+    recording.events.order(:created_at, :id).pluck(:action)
+  end
+
+  def active_slot_count(identity, slot)
+    identity.attachments(slot: slot).count
+  end
+
+  def backfill_migration
+    path = Rails.root.join("db/migrate/20261217120000_backfill_identity_image_attachment_slots.rb")
+    load path.to_s
+    BackfillIdentityImageAttachmentSlots.new
+  end
+
+  def issued_signed_id(recording, filename = "portrait.png", slot: "image")
+    issued_signed_id_for(issued_blob(recording, filename, slot: slot))
   end
 
   def issued_signed_id_for(blob)

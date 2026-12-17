@@ -10,6 +10,8 @@ RecordingStudioIdentity::Engine.routes.draw do
       post :restore
       patch :image, action: :set_image
       delete :image, action: :remove_image
+      patch :background_image, action: :set_background_image
+      delete :background_image, action: :remove_background_image
     end
   end
 end
