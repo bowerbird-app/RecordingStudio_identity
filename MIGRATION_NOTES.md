@@ -4,7 +4,7 @@
 
 Bump to `0.17.0`. Previous is `0.16.1`. A migration is required.
 
-Hosts need RecordingStudio_attachable `>= 0.46.0` and FlatPack `>= 0.5.7`, `< 1.0`.
+Hosts need RecordingStudio_attachable `>= 0.46.0` and FlatPack `>= 0.5.8`, `< 1.0`. FlatPack 0.5.8 removes the empty strip under a cover overlap. The identity show card uses padding `:md` on each side of the body.
 
 Run Attachable's slot migration before this gem's backfill. Attachable adds a nullable `slot` string on `recording_studio_attachable_attachments`. This gem then sets `slot` to `image` for attachment children of an identity whose slot is still empty. Rolling back clears `image` and `background` on those same rows.
 

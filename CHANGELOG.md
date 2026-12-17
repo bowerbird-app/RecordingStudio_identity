@@ -13,13 +13,13 @@ Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 - An identity has a background image (cover) as well as the profile picture. Each is one Attachable slot (`image` and `background`). `RecordingStudioIdentity.set_background_image`, `attach_background_file`, `remove_background_image`, and `background_image` match the picture methods.
 - Web routes `PATCH` and `DELETE /identities/:id/background_image`. The edit form adds a Flatpack image input named `identity[background_image]`.
 - JSON actions `identity_set_background_image` and `identity_remove_background_image` (capability `:identity_image`). MCP tools are `workspace_set_background_image` and `workspace_remove_background_image`. Identity records include `background_image_url`.
-- The identity show page is one Flatpack card in a two-column grid (`FlatPack::Grid` `cols: 2`). From the `md` breakpoint the card is one column of that grid. Below that it is the full width. The card uses `shadow: :md` and `body_align: :center`. The cover runs across the top. The profile picture is a circle avatar centered on the bottom edge of the cover. The body uses padding `:md` with `padding_top: 2`, and a stack (`gap: :sm`) for the name and the other details. There is no page heading above it. Back and Edit stay in the top bar.
+- The identity show page is one Flatpack card in a two-column grid (`FlatPack::Grid` `cols: 2`). From the `md` breakpoint the card is one column of that grid. Below that it is the full width. The card uses `shadow: :md` and `body_align: :center`. The cover runs across the top. The profile picture is a circle avatar centered on the bottom edge of the cover. The body uses padding `:md` on each side, and a stack (`gap: :sm`) for the name and the other details. There is no page heading above it. Back and Edit stay in the top bar.
 
 ### Changed
 
 - The identity no longer uses `declare_single_child` for attachments. Slot cardinality is what keeps one file in each slot. A second file in a slot revises that attachment. A trashed file does not occupy the slot, so the next upload creates a new attachment.
 - `create_upload` takes an optional `slot`. Omit it and the picture slot `image` is used, so an existing client that uploads and then calls set image still works. Send `background` for the cover. A signed blob is only accepted for the slot it was issued for.
-- Development and dummy apps pin Attachable `v0.46.0` (`~> 0.46`) and FlatPack `v0.5.7` (`~> 0.5`). The gemspec floors are Attachable `>= 0.46.0` and FlatPack `>= 0.5.7`, `< 1.0`.
+- Development and dummy apps pin Attachable `v0.46.0` (`~> 0.46`) and FlatPack `v0.5.9` (`~> 0.5`). The gemspec floors are Attachable `>= 0.46.0` and FlatPack `>= 0.5.8`, `< 1.0`. FlatPack 0.5.8 removes the empty strip under `cover.overlap`, so the show card uses the same padding on the top and the bottom of the body.
 
 ### Upgrade notes
 

@@ -63,7 +63,8 @@ class PageNavTest < ActionDispatch::IntegrationTest
     assert_select "[data-fp-page-layout-width=narrow]", count: 0
     assert_select "[data-fp-page-layout-width=default]"
     assert_select "[class*='md:grid-cols-2']"
-    assert_select "[data-fp-card-padding=md][class*='pt-[var(--space-2)]']"
+    assert_select "[data-fp-card-padding=md][class*='p-[var(--card-padding-md)]'][class*='!basis-auto'][class*='!shrink-0'][class*='!overflow-visible']"
+    assert_select "[class*='pt-[var(--space-2)]']", count: 0
     assert_select "[class*='gap-[var(--stack-gap-sm)]']"
     assert_select "img[alt='Sarah Jones image']"
     assert_select "img.fp-cover__image"

@@ -6,7 +6,7 @@ source "https://rubygems.org"
 gemspec
 
 # Recording Studio gems are not published to RubyGems; resolve the gemspec pins from GitHub.
-gem "flat_pack", "~> 0.5", github: "bowerbird-app/flatpack", tag: "v0.5.7"
+gem "flat_pack", "~> 0.5", github: "bowerbird-app/flatpack", tag: "v0.5.9"
 gem "recording_studio", "~> 7.8", github: "bowerbird-app/RecordingStudio", tag: "v7.8.0"
 gem "recording_studio_accessible", "~> 0.58", github: "bowerbird-app/RecordingStudio_accessible", tag: "v0.58.0"
 gem "recording_studio_attachable", "~> 0.46", github: "bowerbird-app/RecordingStudio_attachable", tag: "v0.46.0"

@@ -316,7 +316,8 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     assert_select "p", text: "Company"
     assert_select "[data-fp-page-layout-width=narrow]", count: 0
     assert_select "[class*='md:grid-cols-2']"
-    assert_select "[data-fp-card-padding=md][class*='pt-[var(--space-2)]']"
+    assert_select "[data-fp-card-padding=md][class*='p-[var(--card-padding-md)]']"
+    assert_select "[class*='pt-[var(--space-2)]']", count: 0
     assert_select "span", text: "No"
     assert_select "img[alt='Northwind image']", count: 0
     assert_select "img.fp-cover__image", count: 0
