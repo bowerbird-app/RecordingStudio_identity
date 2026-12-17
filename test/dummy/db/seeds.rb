@@ -93,7 +93,7 @@ begin
       io: StringIO.new(placeholder_image_png.call),
       filename: "sarah-jones.png",
       content_type: "image/png",
-      metadata: RecordingStudioAttachable::DirectUpload.metadata_for(recording: sarah, actor: user)
+      metadata: RecordingStudioAttachable::DirectUpload.metadata_for(recording: sarah, actor: user, slot: "image")
     )
     RecordingStudioIdentity.set_image(
       sarah,

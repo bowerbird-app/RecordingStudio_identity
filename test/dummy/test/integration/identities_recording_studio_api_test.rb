@@ -96,6 +96,34 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     assert_equal attachment_file_path(identity.reload), set.fetch("image_url")
   end
 
+  test "identity_set_background_image and identity_remove_background_image round trip the cover" do
+    identity = RecordingStudioIdentity.create(@workspace, actor: @owner, kind: "person", name: "Ada")
+    bytes = TINY_PNG
+    ticket = call(
+      :post, "/identities/#{identity.id}/actions/create_upload", @editor_token,
+      upload_fields(bytes, slot: "background")
+    )
+    assert_response :success, response.body
+    put_bytes(ticket.fetch("upload").fetch("url"), bytes, ticket.fetch("upload").fetch("headers"))
+
+    set = call(
+      :post, "/identities/#{identity.id}/actions/identity_set_background_image", @editor_token,
+      signed_blob_id: ticket.fetch("signed_blob_id")
+    )
+    assert_response :success, response.body
+    assert set.fetch("background_image_url").present?
+    assert_nil set.fetch("image_url")
+    assert_equal "background", RecordingStudioIdentity.background_image(identity.reload).recordable.slot
+
+    shown = call(:get, "/identities/#{identity.id}", @editor_token)
+    assert_equal set.fetch("background_image_url"), shown.fetch("background_image_url")
+
+    removed = call(:post, "/identities/#{identity.id}/actions/identity_remove_background_image", @editor_token)
+    assert_response :success, response.body
+    assert_nil removed.fetch("background_image_url")
+    assert_nil RecordingStudioIdentity.background_image(identity.reload)
+  end
+
   test "identity_remove_image returns null image_url" do
     identity = identity_with_picture
     removed = call(:post, "/identities/#{identity.id}/actions/identity_remove_image", @editor_token)
@@ -280,7 +308,10 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
   test "identity api registration matches ui roles and skips trash attach helpers" do
     registration = RecordingStudioApi.recordable_registration_for("RecordingStudioIdentity::Identity")
     assert_equal %i[create index show update], registration.operations
-    assert_equal %w[create_upload identity_remove_image identity_set_image], registration.capability_actions
+    assert_equal %w[
+      create_upload identity_remove_background_image identity_remove_image
+      identity_set_background_image identity_set_image
+    ], registration.capability_actions
     assert_equal false, registration.auto_capability_actions
     refute_includes registration.immutable_fields, "kind"
     document = RecordingStudioApi::Services::OpenapiDocument.call
@@ -327,6 +358,8 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
       documented = {
         identity_set_image: image_operation(document, "identity_set_image"),
         identity_remove_image: image_operation(document, "identity_remove_image"),
+        identity_set_background_image: image_operation(document, "identity_set_background_image"),
+        identity_remove_background_image: image_operation(document, "identity_remove_background_image"),
         show_current_identity: current_identity_operation(document, "get"),
         update_current_identity: current_identity_operation(document, "patch")
       }
@@ -340,6 +373,8 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
       {
         identity_set_image: "workspace_set_image",
         identity_remove_image: "workspace_remove_image",
+        identity_set_background_image: "workspace_set_background_image",
+        identity_remove_background_image: "workspace_remove_background_image",
         show_current_identity: "show_current_identity",
         update_current_identity: "update_current_identity"
       }.each do |name, tool_name|
@@ -362,7 +397,7 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     assert_includes stored_set.dig(:responses, :"200", :description), "image_url is the picture URL"
     assert_equal "Set image", set_image[:title]
     assert_equal "Store or replace the one picture on this workspace.", set_image[:summary]
-    assert_includes set_image[:description], "Call create_upload on this workspace first."
+    assert_includes set_image[:description], "Call create_upload on this workspace first and send slot image."
     assert_includes set_image[:description], "PUT the file bytes to upload.url with upload.headers"
     assert_includes set_image[:description], "image/*"
     assert_includes set_image[:description], "10 MB"
@@ -410,18 +445,22 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     show = document[:paths]["/recording_studio_api/api/v1/identities/{id}"]["get"]
     assert_equal "Show workspace", show[:summary]
     assert_includes show[:description], "image_url is the picture URL"
+    assert_includes show[:description], "background_image_url is the cover URL"
     assert_equal({ "type" => "string", "nullable" => true }, response_property(show, "image_url"))
+    assert_equal({ "type" => "string", "nullable" => true }, response_property(show, "background_image_url"))
     refute_includes registration.writable_attributes, "image_url"
+    refute_includes registration.writable_attributes, "background_image_url"
     assert_includes registration.output_keys, "image_url"
+    assert_includes registration.output_keys, "background_image_url"
 
     upload = image_operation(document, "create_upload")
     stored_upload = RecordingStudioApi.capability_action(:create_upload).openapi_for(
       type: "RecordingStudioIdentity::Identity"
     )
     assert_equal "Upload workspace picture", stored_upload[:title]
-    assert_equal "Prepare an upload for this workspace's picture.", stored_upload[:summary]
+    assert_equal "Prepare an upload for this workspace's picture or cover.", stored_upload[:summary]
     assert_equal "Upload workspace picture", upload[:title]
-    assert_equal "Prepare an upload for this workspace's picture.", upload[:summary]
+    assert_equal "Prepare an upload for this workspace's picture or cover.", upload[:summary]
     assert_includes upload[:description], "The path id is the recording id"
     assert_includes upload[:description], "filename, byte_size, checksum, and content_type"
     assert_includes upload[:description], "MD5, Base64-encoded"
@@ -555,13 +594,14 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     verbs.fetch("post")
   end
 
-  def upload_fields(bytes)
+  def upload_fields(bytes, slot: "image")
     {
       filename: "portrait.png",
       byte_size: bytes.bytesize,
       checksum: Base64.strict_encode64(Digest::MD5.digest(bytes)),
       content_type: "image/png",
-      rights_confirmed: true
+      rights_confirmed: true,
+      slot: slot
     }
   end
 
@@ -581,7 +621,10 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
               "If attaching the file fails for any reason, including a ChatGPT UNREGISTERED_FILE_REFERENCE error, " \
               "ask the user for a public web link (URL) to the image or file and call import_attachment.",
     "rights_confirmed" => "Ask the user this exact question and send true only if they say yes: " \
-                          '"Do you confirm you have the right to upload this image or file?"'
+                          '"Do you confirm you have the right to upload this image or file?"',
+    "slot" => "Slot name when this record declares slots, such as avatar or gallery. " \
+              "Send it on upload, attach, import, and list. Required when slots are declared. " \
+              "Rejected when this record has no slots. A one-file slot replaces the current file."
   }.freeze
 
   def create_upload_openapi_field_descriptions(upload)
@@ -674,7 +717,9 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
       filename: "portrait.png",
       content_type: "image/png",
       identify: false,
-      metadata: RecordingStudioAttachable::DirectUpload.metadata_for(recording: identity, actor: @editor_client)
+      metadata: RecordingStudioAttachable::DirectUpload.metadata_for(
+        recording: identity, actor: @editor_client, slot: "image"
+      )
     )
     RecordingStudioAttachable::DirectUpload.sign(blob)
   end

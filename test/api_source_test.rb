@@ -25,6 +25,8 @@ class ApiSourceTest < Minitest::Test
     assert_includes resource, "access_grant.authorize!(recording: identity, role: :edit)"
     assert_includes images, "RecordingStudioIdentity.set_image("
     assert_includes images, "RecordingStudioIdentity.remove_image("
+    assert_includes images, "RecordingStudioIdentity.set_background_image("
+    assert_includes images, "RecordingStudioIdentity.remove_background_image("
     assert_includes images, "capability_action(name, api:)"
     assert_includes copy, "reject_unknown: false"
   end

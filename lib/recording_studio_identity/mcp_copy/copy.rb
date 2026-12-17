@@ -7,8 +7,10 @@ module RecordingStudioIdentity
         "A public workspace holds the name, kind, about text, website, and optional picture for a person, " \
         "company, brand, or organisation. Pass that parent's recording id as parent_id. " \
         "It can live under the workspace, or under the press center. " \
-        "Create it before you set its picture. Prepare the file with workspace_create_upload, then call " \
-        "workspace_set_image. A one-slot parent (allow: :one, for example a press center) " \
+        "Create it before you set its picture or cover. Prepare the file with workspace_create_upload " \
+        "and send slot image or slot background, then call workspace_set_image for the picture " \
+        "and workspace_set_background_image for the cover. " \
+        "A one-slot parent (allow: :one, for example a press center) " \
         "that already has one rejects a second create. A parent that allows many (allow: :many, " \
         "for example Agency or Project) can hold several."
 
@@ -32,10 +34,22 @@ module RecordingStudioIdentity
         "A new kind must be a configured category. The stored kind can stay when that category was removed.".freeze
 
       SET_IMAGE_DESCRIPTION = [
-        "Sets or replaces the one picture on this workspace.",
+        "Sets or replaces the picture on this workspace.",
         TYPE_DESCRIPTION,
         "Pass the recording id as id.",
-        "Call create_upload first.",
+        "Call create_upload first and send slot image.",
+        Api::ImageActionCopy::CREATE_UPLOAD_RETURNS,
+        Api::ImageActionCopy::PUT_THEN_PASS_SIGNED_BLOB,
+        Api::ImageActionCopy::SIGNED_ID_REJECTED,
+        Api::ImageActionCopy::TRASHED_IDENTITY_REJECTED,
+        Api::ImageActionCopy::ALLOWED_IMAGE_FILES
+      ].join(" ")
+
+      SET_BACKGROUND_DESCRIPTION = [
+        "Sets or replaces the cover on this workspace.",
+        TYPE_DESCRIPTION,
+        "Pass the recording id as id.",
+        "Call create_upload first and send slot background.",
         Api::ImageActionCopy::CREATE_UPLOAD_RETURNS,
         Api::ImageActionCopy::PUT_THEN_PASS_SIGNED_BLOB,
         Api::ImageActionCopy::SIGNED_ID_REJECTED,
@@ -49,6 +63,14 @@ module RecordingStudioIdentity
         "Pass the recording id as id.",
         Api::ImageActionCopy::TRASHED_IDENTITY_REJECTED,
         Api::ImageActionCopy::REMOVE_NO_PICTURE
+      ].join(" ")
+
+      REMOVE_BACKGROUND_DESCRIPTION = [
+        Api::ImageActionCopy::REMOVE_BACKGROUND_KEEPS,
+        TYPE_DESCRIPTION,
+        "Pass the recording id as id.",
+        Api::ImageActionCopy::TRASHED_IDENTITY_REJECTED,
+        Api::ImageActionCopy::REMOVE_NO_BACKGROUND
       ].join(" ")
 
       NAME_FIELD = "Display name for this workspace."

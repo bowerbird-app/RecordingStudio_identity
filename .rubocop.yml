@@ -17,8 +17,8 @@ Layout/LineLength:
   Max: 120
 
 # Relax metrics for test files, generators, and the identity public API.
-# The API module, category registry, engine, and controller stay together
-# so callers have one place to read.
+# The API module, documented copy, category registry, engine, and controller
+# stay together so callers have one place to read.
 Metrics/ClassLength:
   Exclude:
     - 'test/**/*'
@@ -29,7 +29,11 @@ Metrics/ClassLength:
 Metrics/ModuleLength:
   Exclude:
     - 'lib/recording_studio_identity.rb'
+    - 'lib/recording_studio_identity/api.rb'
+    - 'lib/recording_studio_identity/api/image_action_copy.rb'
     - 'lib/recording_studio_identity/categories.rb'
+    - 'lib/recording_studio_identity/mcp_copy.rb'
+    - 'lib/recording_studio_identity/mcp_copy/copy.rb'
 
 Metrics/MethodLength:
   Exclude:

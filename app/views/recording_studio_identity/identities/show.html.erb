@@ -12,44 +12,34 @@
   <% register_page_nav identity_t("actions.edit_identity"), edit_identity_path(@identity), role: :primary %>
 <% end %>
 
-<div class="flex w-full max-w-xl flex-col">
-  <div class="mb-5">
-    <%= recording_studio_identity_image(@identity, size: :xl, shape: :circle) %>
-  </div>
-
-
-  <% if record.description.present? || record.website_url.present? %>
-    <div class="flex flex-col gap-5">
-      <% if record.description.present? %>
-        <p class="whitespace-pre-line text-lg leading-7 text-(--surface-muted-content-color)"><%= record.description %></p>
-      <% end %>
-
-      <% if record.website_url.present? %>
-        <% website_label = record.website_url.sub(/\Ahttps?:\/\//i, "").sub(%r{/+\z}, "").presence || record.website_url %>
-        <div class="flex items-center gap-2 text-sm text-(--surface-muted-content-color)">
-          <%= render FlatPack::Shared::IconComponent.new(name: "globe-alt", size: :sm) %>
-          <% if (website_href = record.website_href) %>
-            <%= link_to website_label, website_href,
-                  target: "_blank",
-                  rel: "noopener noreferrer",
-                  class: "min-w-0 break-words text-(--surface-muted-content-color) no-underline" %>
-          <% else %>
-            <span class="min-w-0 break-words"><%= website_label %></span>
-          <% end %>
-        </div>
-      <% end %>
-    </div>
+<%= render FlatPack::Card::Component.new(padding: :none, body_align: :center) do |card| %>
+  <% card.cover(src: recording_studio_identity_background_src(@identity), alt: "") do |cover| %>
+    <% cover.overlap do %>
+      <%= recording_studio_identity_image(@identity, size: :"2xl", shape: :circle, show_tooltip: false) %>
+    <% end %>
   <% end %>
-
-  <% unless identity_kept?(@identity) %>
-    <div class="mt-8 flex flex-col items-start gap-4">
+  <% card.body(padding_top: 1) do %>
+    <%= render FlatPack::Heading::Component.new(text: name, level: :h2, size: :xl) %>
+    <p><%= identity_category_label(@identity) %></p>
+    <% if record.description.present? %>
+      <p><%= record.description %></p>
+    <% end %>
+    <% if record.website_url.present? %>
+      <% website_label = record.website_url.sub(/\Ahttps?:\/\//i, "").sub(%r{/+\z}, "").presence || record.website_url %>
+      <% if (website_href = record.website_href) %>
+        <p><%= link_to website_label, website_href, target: "_blank", rel: "noopener noreferrer" %></p>
+      <% else %>
+        <p><%= website_label %></p>
+      <% end %>
+    <% end %>
+    <% unless identity_kept?(@identity) %>
       <%= render FlatPack::Alert::Component.new(
         style: :warning,
         title: identity_t("trash.in_trash_title", name: name),
         description: identity_t("trash.restore_hint")
       ) %>
       <% if identity_can?(:restore, @identity) %>
-        <%= form_with url: restore_identity_path(@identity), method: :post, class: "inline-flex" do %>
+        <%= form_with url: restore_identity_path(@identity), method: :post do %>
           <%= render FlatPack::Button::Component.new(
             text: identity_t("actions.restore_identity"),
             style: :primary,
@@ -57,6 +47,6 @@
           ) %>
         <% end %>
       <% end %>
-    </div>
+    <% end %>
   <% end %>
-</div>
+<% end %>

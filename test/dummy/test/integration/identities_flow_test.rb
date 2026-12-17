@@ -789,12 +789,12 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     )
   end
 
-  def issued_blob(recording, filename = "portrait.png")
+  def issued_blob(recording, filename = "portrait.png", slot: "image")
     ActiveStorage::Blob.create_and_upload!(
       io: StringIO.new(tiny_png),
       filename: filename,
       content_type: "image/png",
-      metadata: RecordingStudioAttachable::DirectUpload.metadata_for(recording: recording, actor: @user)
+      metadata: RecordingStudioAttachable::DirectUpload.metadata_for(recording: recording, actor: @user, slot: slot)
     )
   end
 

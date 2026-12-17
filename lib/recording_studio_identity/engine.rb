@@ -134,16 +134,6 @@ module RecordingStudioIdentity
       RecordingStudio::DelegatedTypeRegistrar.apply!
     end
 
-    # An image is single under an identity. Parents that allow one identity
-    # register their own rule when they include the capability.
-    initializer "recording_studio_identity.single_children" do
-      RecordingStudio.declare_single_child(
-        IMAGE_TYPE,
-        under: IDENTITY_TYPE,
-        key: "recording_studio_identity.image"
-      )
-    end
-
     # Remove and restore trash the image recording. The method lives on every
     # recording once Trashable loads, and it refuses a type that has not opted in.
     initializer "recording_studio_identity.image_trash" do
