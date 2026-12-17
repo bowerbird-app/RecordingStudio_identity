@@ -188,7 +188,7 @@ class McpCopyTest < Minitest::Test
     assert_equal(
       "Prepares a direct upload for this workspace's picture or cover. This step does not attach the file. " \
       "The path id is the recording id. Create, list, and show return it as id. " \
-      "Send slot image for the picture or slot background for the cover. " \
+      "Omit slot to upload the picture. Send slot background for the cover. " \
       "For a direct upload, send filename, byte_size, checksum, and content_type. " \
       "checksum is the file's MD5, Base64-encoded. " \
       "content_type must be an image type (image/*). byte_size must be at most 10 MB. " \
@@ -198,7 +198,7 @@ class McpCopyTest < Minitest::Test
       "PUT the file bytes to upload.url with upload.headers, then call workspace_set_image " \
       "or workspace_set_background_image with signed_blob_id. " \
       "The upload URL and the signed id expire. The default lifetime is 5 minutes. " \
-      "The signed id only works for this workspace, the same actor, and the slot you sent.",
+      "The signed id only works for this workspace, the same actor, and the slot it was issued for.",
       upload.fetch(:description)
     )
     assert_equal(
@@ -212,7 +212,7 @@ class McpCopyTest < Minitest::Test
     assert_equal(
       "The picture is the image slot on this workspace. " \
       "Use this to store the first picture or replace the current one. " \
-      "Call create_upload on this workspace first and send slot image. " \
+      "Call create_upload on this workspace first. Omit slot, or send slot image. " \
       "It returns signed_blob_id, upload.url, and upload.headers. " \
       "PUT the file bytes to upload.url with upload.headers, then pass signed_blob_id here. " \
       "A signed id from another recording or another actor is rejected. " \

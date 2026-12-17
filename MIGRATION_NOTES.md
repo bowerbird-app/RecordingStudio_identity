@@ -14,7 +14,7 @@ bin/rails recording_studio_identity:install:migrations
 bin/rails db:migrate
 ```
 
-`create_upload` now requires `slot` (`image` or `background`). A signed blob only works for the slot it was issued for. A trashed picture does not keep the slot, so the next picture is a new attachment. A second picture replaces the current one.
+`create_upload` slot is optional and defaults to `image`. A cover still sends `background`. A signed blob only works for the slot it was issued for. Nothing breaks for an existing upload client. A trashed picture does not keep the slot, so the next picture is a new attachment. A second picture replaces the current one.
 
 ## 0.16.1
 

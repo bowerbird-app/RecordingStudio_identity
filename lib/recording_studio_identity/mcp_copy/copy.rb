@@ -7,9 +7,9 @@ module RecordingStudioIdentity
         "A public workspace holds the name, kind, about text, website, and optional picture for a person, " \
         "company, brand, or organisation. Pass that parent's recording id as parent_id. " \
         "It can live under the workspace, or under the press center. " \
-        "Create it before you set its picture or cover. Prepare the file with workspace_create_upload " \
-        "and send slot image or slot background, then call workspace_set_image for the picture " \
-        "and workspace_set_background_image for the cover. " \
+        "Create it before you set its picture or cover. Prepare the file with workspace_create_upload. " \
+        "Omit slot for the picture. Send slot background for the cover. Then call workspace_set_image " \
+        "for the picture and workspace_set_background_image for the cover. " \
         "A one-slot parent (allow: :one, for example a press center) " \
         "that already has one rejects a second create. A parent that allows many (allow: :many, " \
         "for example Agency or Project) can hold several."
@@ -37,7 +37,7 @@ module RecordingStudioIdentity
         "Sets or replaces the picture on this workspace.",
         TYPE_DESCRIPTION,
         "Pass the recording id as id.",
-        "Call create_upload first and send slot image.",
+        "Call create_upload first. Omit slot, or send slot image.",
         Api::ImageActionCopy::CREATE_UPLOAD_RETURNS,
         Api::ImageActionCopy::PUT_THEN_PASS_SIGNED_BLOB,
         Api::ImageActionCopy::SIGNED_ID_REJECTED,

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "create_upload"
 require_relative "errors"
 require_relative "image_action_copy"
 
@@ -9,10 +10,17 @@ module RecordingStudioIdentity
       module_function
 
       def register!(api)
+        register_create_upload(api)
         register_set_image(api)
         register_remove_image(api)
         register_set_background(api)
         register_remove_background(api)
+      end
+
+      def register_create_upload(api)
+        return if ::RecordingStudioApi.resource_handler(TYPE, :create_upload, api:) == CreateUpload
+
+        ::RecordingStudioApi.register_resource_handler(TYPE, :create_upload, api:, handler: CreateUpload)
       end
 
       def register_set_image(api)

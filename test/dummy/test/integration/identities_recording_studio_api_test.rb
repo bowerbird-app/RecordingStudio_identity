@@ -397,7 +397,7 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     assert_includes stored_set.dig(:responses, :"200", :description), "image_url is the picture URL"
     assert_equal "Set image", set_image[:title]
     assert_equal "Store or replace the one picture on this workspace.", set_image[:summary]
-    assert_includes set_image[:description], "Call create_upload on this workspace first and send slot image."
+    assert_includes set_image[:description], "Call create_upload on this workspace first. Omit slot, or send slot image."
     assert_includes set_image[:description], "PUT the file bytes to upload.url with upload.headers"
     assert_includes set_image[:description], "image/*"
     assert_includes set_image[:description], "10 MB"
@@ -487,6 +487,38 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
     upload_id = upload[:parameters].find { |param| param["name"] == "id" }
     assert upload_id["description"].present?
     refute_equal "Path parameter id.", upload_id["description"]
+  end
+
+  test "create_upload without a slot still sets the picture and a blob with no slot cannot set the cover" do
+    identity = RecordingStudioIdentity.create(@workspace, actor: @owner, kind: "person", name: "Ada")
+    bytes = TINY_PNG
+    ticket = call(
+      :post, "/identities/#{identity.id}/actions/create_upload", @editor_token, upload_fields(bytes, slot: nil)
+    )
+    assert_response :success, response.body
+    put_bytes(ticket.fetch("upload").fetch("url"), bytes, ticket.fetch("upload").fetch("headers"))
+    assert_includes [200, 204], response.status
+
+    set = call(
+      :post, "/identities/#{identity.id}/actions/identity_set_image", @editor_token,
+      signed_blob_id: ticket.fetch("signed_blob_id")
+    )
+    assert_response :success, response.body
+    image = RecordingStudioIdentity.image(identity.reload)
+    assert image
+    assert_equal "image", image.recordable.slot
+
+    unsigned = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new(bytes), filename: "plain.png", content_type: "image/png", identify: false,
+      metadata: RecordingStudioAttachable::DirectUpload.metadata_for(recording: identity, actor: @editor_client)
+    )
+    call(
+      :post, "/identities/#{identity.id}/actions/identity_set_background_image", @editor_token,
+      signed_blob_id: RecordingStudioAttachable::DirectUpload.sign(unsigned)
+    )
+    assert_response :unprocessable_entity, response.body
+    assert_includes response.body, "Blob was not issued for this slot"
+    assert_nil RecordingStudioIdentity.background_image(identity.reload)
   end
 
   test "create_upload then set_image stores the picture" do
@@ -595,14 +627,15 @@ class IdentitiesRecordingStudioApiTest < ActionDispatch::IntegrationTest
   end
 
   def upload_fields(bytes, slot: "image")
-    {
+    fields = {
       filename: "portrait.png",
       byte_size: bytes.bytesize,
       checksum: Base64.strict_encode64(Digest::MD5.digest(bytes)),
       content_type: "image/png",
-      rights_confirmed: true,
-      slot: slot
+      rights_confirmed: true
     }
+    fields[:slot] = slot if slot
+    fields
   end
 
   CREATE_UPLOAD_FIELD_DESCRIPTIONS = {

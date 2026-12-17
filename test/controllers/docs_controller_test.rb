@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 ENV["RAILS_ENV"] = "test"
+# Attachable loads libvips during boot. That pulls the system libxml in ahead
+# of Nokogiri's packaged copy, and assert_select then rejects CSS.
+require "nokogiri"
 require_relative "../test_helper"
 require_relative "../dummy/config/environment"
 
