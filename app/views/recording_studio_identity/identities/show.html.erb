@@ -3,7 +3,7 @@
 <% edit_path = modal_screen? ? edit_identity_path(@identity, from_show: "1") : edit_identity_path(@identity) %>
 <% if modal_screen? %>
   <% if can_update %>
-    <% register_page_nav identity_t("actions.edit_identity"), edit_path, role: :primary, data: { fp_nav: "push" } %>
+    <% register_page_nav identity_t("actions.edit"), edit_path, role: :primary, data: { fp_nav: "push" } %>
   <% end %>
   <%= flat_pack_modal_screen(modal_id: modal_screen_id, title: name, page_nav: can_update) do %>
     <%= render FlatPack::Stack::Component.new(gap: :md) do %>
@@ -13,7 +13,7 @@
       <% if flash[:alert].present? %>
         <%= render FlatPack::Alert::Component.new(description: flash[:alert], style: :danger) %>
       <% end %>
-      <%= render "show", identity: @identity %>
+      <%= render "show", identity: @identity, centered: true %>
     <% end %>
   <% end %>
 <% else %>

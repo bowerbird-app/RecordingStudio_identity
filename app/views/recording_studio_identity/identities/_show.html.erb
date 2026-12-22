@@ -1,7 +1,7 @@
-<%# locals: (identity:) %>
+<%# locals: (identity:, centered: false) %>
 <% name = identity.recordable.name %>
 <% record = identity.recordable %>
-<%= render FlatPack::Grid::Component.new(cols: 2) do %>
+<%= render FlatPack::Grid::Component.new(cols: centered ? 1 : 2) do %>
   <%= render FlatPack::Card::Component.new(shadow: :md, body_align: :center) do |card| %>
     <% card.cover(
          src: recording_studio_identity_background_src(identity),

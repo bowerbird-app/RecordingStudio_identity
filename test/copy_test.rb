@@ -36,6 +36,7 @@ class CopyTest < Minitest::Test
     assert_equal "An press profile can't be added here.", RecordingStudioIdentity::Copy.t("flashes.cant_add")
     assert_equal "Add press profile", RecordingStudioIdentity::Copy.t("titles.add")
     assert_equal "Edit press profile", RecordingStudioIdentity::Copy.t("titles.edit")
+    assert_equal "Edit", RecordingStudioIdentity::Copy.t("actions.edit")
     assert_equal "Restore press profile", RecordingStudioIdentity::Copy.t("actions.restore_identity")
     assert_equal "+ Press profile", RecordingStudioIdentity::Copy.t("actions.add_identity_plus")
     assert_equal "Press profiles", RecordingStudioIdentity::Copy.t("titles.index")

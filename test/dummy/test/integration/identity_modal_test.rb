@@ -43,9 +43,12 @@ class IdentityModalTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: "Sarah Jones"
     assert_select "nav.flat-pack-page-nav", count: 0
     assert_select "[data-recording-studio-default-layout]", count: 0
+    assert_select "[class*='md:grid-cols-2']", count: 0
+    assert_select "[class*='grid-cols-1']"
     assert_select "[data-fp-screen-header-actions] a[href=?][data-fp-nav=push]",
                   recording_studio_identity.edit_identity_path(@identity, from_show: "1"),
-                  text: "Edit press profile"
+                  text: "Edit"
+    assert_select "[data-fp-screen-header-actions] a", text: "Edit press profile", count: 0
   end
 
   test "show modal edit link opens the edit screen in the same frame" do
