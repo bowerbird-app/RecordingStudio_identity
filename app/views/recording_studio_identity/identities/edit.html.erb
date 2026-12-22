@@ -1,20 +1,38 @@
 <% return_path = identity_return_to %>
-<% identity_page_heading identity_t("titles.edit"), @category&.label || identity_category_label(@identity) %>
-<% flat_pack_page_nav(
-  round: true,
-  style: :default,
-  back_href: return_path || identity_path(@identity),
-  back_tooltip: identity_t("navigation.back")
-) %>
-
-<div class="flex w-full flex-col gap-6">
-  <%= render "form",
-        record: @record,
-        category: @category,
-        identity: @identity,
-        url: identity_path(@identity),
-        form_method: :patch,
-        submit_text: identity_t("actions.save"),
-        cancel_url: return_path || identity_path(@identity),
-        include_image: true %>
-</div>
+<% cancel_url = return_path || identity_path(@identity) %>
+<% cancel_nav = if modal_screen?
+                  identity_from_show? ? "back" : "close"
+                end %>
+<% form = capture do %>
+  <div class="flex w-full flex-col gap-6">
+    <%= render "form",
+          record: @record,
+          category: @category,
+          identity: @identity,
+          url: identity_path(@identity),
+          form_method: :patch,
+          submit_text: identity_t("actions.save"),
+          cancel_url: cancel_url,
+          cancel_nav: cancel_nav,
+          include_image: true %>
+  </div>
+<% end %>
+<% if modal_screen? %>
+  <%= flat_pack_modal_screen(modal_id: modal_screen_id, title: identity_t("titles.edit")) do %>
+    <%= render FlatPack::Stack::Component.new(gap: :md) do %>
+      <% if flash[:alert].present? %>
+        <%= render FlatPack::Alert::Component.new(description: flash[:alert], style: :danger) %>
+      <% end %>
+      <%= form %>
+    <% end %>
+  <% end %>
+<% else %>
+  <% identity_page_heading identity_t("titles.edit"), @category&.label || identity_category_label(@identity) %>
+  <% flat_pack_page_nav(
+    round: true,
+    style: :default,
+    back_href: cancel_url,
+    back_tooltip: identity_t("navigation.back")
+  ) %>
+  <%= form %>
+<% end %>

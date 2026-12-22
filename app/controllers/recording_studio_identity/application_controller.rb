@@ -2,6 +2,8 @@
 
 module RecordingStudioIdentity
   class ApplicationController < (defined?(::ApplicationController) ? ::ApplicationController : ActionController::Base)
+    include ModalScreen
+
     recording_studio_layout { RecordingStudioIdentity.configuration.layout }
     helper RecordingStudioIdentity::IdentitiesHelper
 
@@ -55,6 +57,13 @@ module RecordingStudioIdentity
     end
 
     def redirect_to_trashed_identity(error)
+      @identity = error.identity
+      if modal_screen?
+        flash.now[:alert] = ::RecordingStudioIdentity::Copy.message_for(error)
+        render "recording_studio_identity/identities/show"
+        return
+      end
+
       redirect_to identity_path(error.identity),
                   alert: ::RecordingStudioIdentity::Copy.message_for(error),
                   status: :see_other

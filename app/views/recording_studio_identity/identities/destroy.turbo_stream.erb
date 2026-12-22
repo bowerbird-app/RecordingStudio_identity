@@ -1,0 +1,5 @@
+<%= turbo_stream.flat_pack_modal_close(
+      modal_screen_id,
+      toast: { text: identity_t("flashes.in_trash", name: @identity.recordable.name), style: :success }
+    ) %>
+<%= turbo_stream.recording_studio_identity_visit(recording_identities_path(@identity.parent_recording_id)) %>

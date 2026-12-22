@@ -7,6 +7,7 @@ class HomeController < ApplicationController
     @agency = root_recording_for(Agency.find_by(name: "Harbour Agency"))
     project = Project.find_by(name: "Harbour fit-out")
     @project = project && RecordingStudio::Recording.find_by(recordable: project)
+    @studio_identity = @studio && RecordingStudioIdentity.identity(@studio)
   end
 
   private

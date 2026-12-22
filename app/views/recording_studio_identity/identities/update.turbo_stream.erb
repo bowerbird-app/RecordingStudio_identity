@@ -1,0 +1,9 @@
+<%= turbo_stream.flat_pack_modal_close(
+      modal_screen_id,
+      toast: { text: identity_t("flashes.was_saved", name: @identity.recordable.name), style: :success }
+    ) %>
+<% if (return_path = identity_return_to) %>
+  <%= turbo_stream.recording_studio_identity_visit(return_path) %>
+<% else %>
+  <%= turbo_stream.refresh %>
+<% end %>

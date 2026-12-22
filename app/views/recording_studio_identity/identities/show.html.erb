@@ -1,65 +1,42 @@
 <% name = @identity.recordable.name %>
-<% record = @identity.recordable %>
 <% can_update = identity_can?(:update, @identity) %>
-<% flat_pack_page_nav(
-  round: true,
-  style: :default,
-  back_href: recording_identities_path(@identity.parent_recording_id),
-  back_tooltip: identity_t("navigation.back")
-) %>
-<% if can_update %>
-  <% register_page_nav identity_t("actions.edit_identity"), edit_identity_path(@identity), role: :primary %>
-<% end %>
-
-<%= render FlatPack::Grid::Component.new(cols: 2) do %>
-  <%= render FlatPack::Card::Component.new(shadow: :md, body_align: :center) do |card| %>
-    <% card.cover(
-         src: recording_studio_identity_background_src(@identity),
-         alt: "",
-         align: :center
-       ) do |cover| %>
-      <% cover.overlap do %>
-        <%= recording_studio_identity_image(@identity, size: :"2xl", shape: :circle, show_tooltip: false) %>
+<% edit_path = modal_screen? ? edit_identity_path(@identity, from_show: "1") : edit_identity_path(@identity) %>
+<% if modal_screen? %>
+  <% if can_update %>
+    <% register_page_nav identity_t("actions.edit_identity"), edit_path, role: :primary, data: { fp_nav: "push" } %>
+  <% end %>
+  <%= flat_pack_modal_screen(modal_id: modal_screen_id, title: name, page_nav: can_update) do %>
+    <%= render FlatPack::Stack::Component.new(gap: :md) do %>
+      <% if flash[:notice].present? %>
+        <%= render FlatPack::Alert::Component.new(description: flash[:notice], style: :success) %>
       <% end %>
-    <% end %>
-    <% card.body(class: "!basis-auto !shrink-0 !overflow-visible", padding: :md) do %>
-      <%= render FlatPack::Stack::Component.new(gap: :sm, align: :center) do %>
-        <%= render FlatPack::Heading::Component.new(text: name, level: :h2, size: :xl) %>
-        <%= render FlatPack::Text::Component.new(
-              text: identity_category_label(@identity),
-              size: :sm,
-              style: :muted
-            ) %>
-        <% if record.description.present? %>
-          <%= render FlatPack::Text::Component.new(text: record.description, size: :sm) %>
-        <% end %>
-        <% if record.website_url.present? %>
-          <% website_label = record.website_url.sub(/\Ahttps?:\/\//i, "").sub(%r{/+\z}, "").presence || record.website_url %>
-          <% if (website_href = record.website_href) %>
-            <%= render FlatPack::Text::Component.new(size: :sm) do %>
-              <%= link_to website_label, website_href, target: "_blank", rel: "noopener noreferrer" %>
-            <% end %>
-          <% else %>
-            <%= render FlatPack::Text::Component.new(text: website_label, size: :sm) %>
-          <% end %>
-        <% end %>
-        <% unless identity_kept?(@identity) %>
-          <%= render FlatPack::Alert::Component.new(
-            style: :warning,
-            title: identity_t("trash.in_trash_title", name: name),
-            description: identity_t("trash.restore_hint")
-          ) %>
-          <% if identity_can?(:restore, @identity) %>
-            <%= form_with url: restore_identity_path(@identity), method: :post do %>
-              <%= render FlatPack::Button::Component.new(
-                text: identity_t("actions.restore_identity"),
-                style: :primary,
-                type: "submit"
-              ) %>
-            <% end %>
-          <% end %>
-        <% end %>
+      <% if flash[:alert].present? %>
+        <%= render FlatPack::Alert::Component.new(description: flash[:alert], style: :danger) %>
       <% end %>
+      <%= render "show", identity: @identity %>
     <% end %>
   <% end %>
+<% else %>
+  <% flat_pack_page_nav(
+    round: true,
+    style: :default,
+    back_href: recording_identities_path(@identity.parent_recording_id),
+    back_tooltip: identity_t("navigation.back")
+  ) %>
+  <% if can_update %>
+    <% if RecordingStudioIdentity.configuration.edit_in_modal %>
+      <% register_page_nav identity_t("actions.edit_identity"),
+            edit_identity_path(@identity),
+            role: :primary,
+            data: {
+              modal_id: recording_studio_identity_edit_modal_id(@identity),
+              modal_title: identity_t("titles.edit")
+            } %>
+      <%= recording_studio_identity_edit_modal(@identity) %>
+    <% else %>
+      <% register_page_nav identity_t("actions.edit_identity"), edit_path, role: :primary %>
+    <% end %>
+  <% end %>
+
+  <%= render "show", identity: @identity %>
 <% end %>

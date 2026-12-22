@@ -159,6 +159,18 @@ module RecordingStudioIdentity
       ActiveSupport.on_load(:action_view) { include RecordingStudioIdentity::DisplayHelper }
     end
 
+    initializer "recording_studio_identity.modal_stream" do
+      ActiveSupport.on_load(:turbo_streams_tag_builder) do
+        include RecordingStudioIdentity::ModalStream::TagBuilder
+      end
+    end
+
+    initializer "recording_studio_identity.assets" do |app|
+      next unless app.config.respond_to?(:assets)
+
+      app.config.assets.paths << root.join("app/javascript")
+    end
+
     # Avatar previews are Active Storage variants. An unset processor becomes
     # mini_magick. A host that ships ruby-vips and libvips, and not mini_magick,
     # then has no transformer, and every preview raises. Choose vips when the

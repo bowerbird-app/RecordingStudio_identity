@@ -1,5 +1,19 @@
 # Upgrade notes
 
+## 0.18.0
+
+Bump to `0.18.0`. Previous is `0.17.0`. There is no migration.
+
+Show and edit stay full pages unless a host opens them in a Flatpack navigable modal. Set `config.edit_in_modal` to true only when the identity show page should open Edit in that modal. Hosts that use the modal helpers pin Turbo and:
+
+```ruby
+pin "recording_studio_identity/modal_stream", to: "recording_studio_identity/modal_stream.js"
+```
+
+```javascript
+import "recording_studio_identity/modal_stream"
+```
+
 ## 0.17.0
 
 Bump to `0.17.0`. Previous is `0.16.1`. A migration is required.
