@@ -24,6 +24,10 @@ RecordingStudioIdentity.configure do |config|
   # DELETE /identities/:id. The identity stays.
   # config.allow_identity_deletion = false
   #
+  # Defaults to false. Set true and the identity show page opens Edit
+  # in a navigable modal. Direct visits to edit still use the full page.
+  # config.edit_in_modal = true
+  #
   # Optional. The screens already allow a relative return_to that starts with
   # one slash. Return false to ignore that path.
   # config.allow_return_to = ->(path) { path.start_with?("/onboarding") }

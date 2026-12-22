@@ -4,7 +4,7 @@ require "securerandom"
 
 module RecordingStudioIdentity
   class IdentitiesController < ApplicationController
-    helper_method :identity_return_to
+    helper_method :identity_return_to, :identity_from_show?
 
     before_action :set_parent, only: %i[index new create]
     before_action :set_identity, except: %i[index new create]
@@ -68,7 +68,13 @@ module RecordingStudioIdentity
 
     def edit
       raise Trashed.new(identity: @identity) unless identity_kept?(@identity)
+
       unless identity_can?(:update, @identity)
+        if modal_screen?
+          flash.now[:alert] = flash_cant_edit(@identity)
+          return render :show
+        end
+
         return redirect_to(identity_path(@identity), alert: flash_cant_edit(@identity))
       end
 
@@ -80,6 +86,8 @@ module RecordingStudioIdentity
       identity = RecordingStudioIdentity.update(@identity, actor: current_identity_actor, **update_params)
       apply_submitted_image!(identity)
       apply_submitted_background!(identity)
+      return render_saved_in_modal(identity) if modal_screen?
+
       redirect_to_saved_identity(identity, notice: flash_was_saved(identity))
     rescue Invalid => e
       @record = e.record
@@ -92,17 +100,13 @@ module RecordingStudioIdentity
     def destroy
       raise NotAuthorized, "Delete is not allowed" unless RecordingStudioIdentity.configuration.allow_identity_deletion
 
-      unless identity_kept?(@identity)
-        return redirect_to recording_identities_path(@identity.parent_recording_id),
-                           notice: flash_in_trash(@identity), status: :see_other
-      end
-
-      unless RecordingStudioIdentity.trashable?(@identity)
-        return redirect_to identity_path(@identity), alert: flash_cant_trash(@identity), status: :see_other
-      end
+      return respond_already_trashed unless identity_kept?(@identity)
+      return respond_cant_trash unless RecordingStudioIdentity.trashable?(@identity)
 
       authorize_identity!(:trash, @identity)
       @identity.recording_studio_trashable_trash!(actor: current_identity_actor)
+      return render_trashed_in_modal if modal_screen?
+
       redirect_to recording_identities_path(@identity.parent_recording_id),
                   notice: flash_in_trash(@identity), status: :see_other
     end
@@ -181,6 +185,34 @@ module RecordingStudioIdentity
 
     def redirect_to_saved_identity(identity, **flash_options)
       redirect_to identity_return_to || identity_path(identity), status: :see_other, **flash_options
+    end
+
+    def render_saved_in_modal(identity)
+      @identity = identity
+      render :update, formats: [:turbo_stream]
+    end
+
+    def render_trashed_in_modal
+      render :destroy, formats: [:turbo_stream]
+    end
+
+    def respond_already_trashed
+      if modal_screen?
+        flash.now[:notice] = flash_in_trash(@identity)
+        return render :show
+      end
+
+      redirect_to recording_identities_path(@identity.parent_recording_id),
+                  notice: flash_in_trash(@identity), status: :see_other
+    end
+
+    def respond_cant_trash
+      if modal_screen?
+        flash.now[:alert] = flash_cant_trash(@identity)
+        return render :show
+      end
+
+      redirect_to identity_path(@identity), alert: flash_cant_trash(@identity), status: :see_other
     end
 
     def set_parent

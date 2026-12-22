@@ -6,6 +6,21 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 Repository: https://github.com/bowerbird-app/RecordingStudio_identity
 
+## [0.18.0] - 2026-12-22
+
+### Added
+
+- Identity show and edit can open in a Flatpack navigable modal. The same routes serve the full page and the modal. A request whose `Turbo-Frame` header is `<modal id>-screen` skips the layout and wraps the screen in `flat_pack_modal_screen`. Direct visits, deep links, and bookmarks still render the full page.
+- Host helpers `recording_studio_identity_show_modal`, `recording_studio_identity_edit_modal`, and the matching trigger buttons. `config.edit_in_modal` defaults to false. Set it to true and the full-page show Edit button opens the edit modal.
+- Saving from a modal closes it with a saved toast, then refreshes the page behind it, or visits `return_to` when that path is present. Trash from a modal closes it and visits the identity list. Pin `recording_studio_identity/modal_stream` so that visit can run.
+- The show modal Edit button says Edit. The identity card fills the modal instead of sitting in the left column of the full-page two-column grid.
+
+### Upgrade notes
+
+Pin `v0.18.0`. There is no migration. Full-page show and edit stay the default. Hosts that open a modal should pin Turbo and `recording_studio_identity/modal_stream`.
+
+Compare [v0.17.0...v0.18.0](https://github.com/bowerbird-app/RecordingStudio_identity/compare/v0.17.0...v0.18.0).
+
 ## [0.17.0] - 2026-12-17
 
 ### Added

@@ -23,4 +23,28 @@
           body: "The category screen uses the host title and Continue label.",
           href: (@agency && recording_studio_identity.new_recording_identity_path(@agency)) %>
   </div>
+
+  <% if @studio_identity %>
+    <%= render FlatPack::Card::Component.new(border: :default, shadow: :none) do |card| %>
+      <% card.header do %>
+        <%= render FlatPack::PageTitle::Component.new(title: "Open in a modal", variant: :h3, class: "mb-0 pb-0") %>
+      <% end %>
+      <% card.body do %>
+        <p class="text-sm leading-6">Sarah Jones can open as a full page, or in a navigable modal.</p>
+      <% end %>
+      <% card.footer do %>
+        <%= render FlatPack::Cluster::Component.new(gap: :sm) do %>
+          <%= render FlatPack::Button::Component.new(
+            text: "Open page",
+            style: :secondary,
+            href: recording_studio_identity.identity_path(@studio_identity)
+          ) %>
+          <%= recording_studio_identity_show_modal_button(@studio_identity, text: "Show modal", style: :primary) %>
+          <%= recording_studio_identity_edit_modal_button(@studio_identity, text: "Edit modal", style: :secondary) %>
+        <% end %>
+      <% end %>
+    <% end %>
+    <%= recording_studio_identity_show_modal(@studio_identity) %>
+    <%= recording_studio_identity_edit_modal(@studio_identity) %>
+  <% end %>
 </div>

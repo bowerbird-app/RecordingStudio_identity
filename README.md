@@ -92,6 +92,12 @@ When `config.types` is omitted, the gem uses person, company, brand, and organis
 
 `config.allow_identity_deletion` defaults to true. Edit shows the trash button when the parent also allows trash, and `DELETE /identities/:id` moves that identity to the trash. Set it to false and the button is not rendered. The same delete request is forbidden, and the identity stays where it is. `trashable: false` on a parent still hides the button and flashes instead of trashing, while this setting stays true.
 
+`config.edit_in_modal` defaults to false. The identity show page then opens Edit as a full page. Set it to true and that Edit button opens the edit modal instead. Direct visits to the edit URL still render the full page.
+
+```ruby
+config.edit_in_modal = true
+```
+
 ```ruby
 config.allow_identity_deletion = false
 ```
@@ -276,6 +282,31 @@ These helpers are for other gems. They do not generate host routes.
 
 Sizes follow FlatPack Avatar (`xs`, `sm`, `md`, `lg`, `xl`, `2xl`). Shapes are `circle`, `rounded`, and `square`. A missing image falls back to initials. The card shows the image, name, and the optional description and website.
 
+## Show and edit in a modal
+
+A host can open the identity show screen or the edit screen in a Flatpack navigable modal. Point `src` at the existing show or edit path. Flatpack requests that path with `Turbo-Frame` set to `<modal id>-screen`. The screen comes back in that frame, without the page title or the page back nav. A normal visit still renders the full page.
+
+```erb
+<%= recording_studio_identity_show_modal_button(identity, text: "Show") %>
+<%= recording_studio_identity_edit_modal_button(identity, text: "Edit") %>
+<%= recording_studio_identity_show_modal(identity) %>
+<%= recording_studio_identity_edit_modal(identity) %>
+```
+
+The default modal ids are `identity-show-<id>` and `identity-edit-<id>`. Pass `id:` when a page needs another id. Size defaults to `:lg`. Inside the show modal, the header Edit button says Edit and pushes the edit screen onto the same modal. The identity card fills that modal. The full-page show card stays in the two-column grid. Flatpack requires a screen title, so the show modal keeps the identity name as that title. Cancel on that edit screen goes back. Cancel on an edit modal opened on its own closes the modal. Save closes the modal, shows a saved toast, and refreshes the page behind it. When `return_to` is present, save visits that path instead. Trash closes the modal and visits the identity list. A blank name or a rejected image stays on the edit screen with the error. A missing or forbidden identity, and a trashed identity opened for edit, stay inside the modal screen.
+
+Pin Turbo and the visit stream so save and trash can move the page behind the modal:
+
+```ruby
+pin "@hotwired/turbo-rails", to: "turbo.min.js"
+pin "recording_studio_identity/modal_stream", to: "recording_studio_identity/modal_stream.js"
+```
+
+```javascript
+import "@hotwired/turbo-rails"
+import "recording_studio_identity/modal_stream"
+```
+
 ## Authorization and other capabilities
 
 Accessible decides who can view and edit. Create is authorized on the parent. The identity recordable does not enable Accessible itself. Access walks the parent chain to the root.
@@ -335,7 +366,7 @@ Register your own recordable types in the Recording Studio initializer. The engi
 
 The dummy app at `test/dummy` signs in with `admin@admin.com` / `Password`.
 
-- Workspace `Studio Workspace` holds one identity, and that identity cannot be trashed. Agency and project identities still can.
+- Workspace `Studio Workspace` holds one identity, and that identity cannot be trashed. Agency and project identities still can. The home page opens Sarah Jones in a show modal and an edit modal.
 - Agency `Harbour Agency` holds many identities.
 - Project `Harbour fit-out` sits under the studio workspace and holds its own identities.
 - The agency create screen uses the configured title and continue label, and the category field labels. `creation.description` stays on the config object and is not shown on that screen.

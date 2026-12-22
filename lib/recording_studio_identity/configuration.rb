@@ -3,20 +3,17 @@
 module RecordingStudioIdentity
   class Configuration
     attr_reader :hooks, :categories, :layout, :allow_return_to, :allow_identity_deletion,
-                :image_view_policy, :current_identity_tag
+                :image_view_policy, :current_identity_tag, :edit_in_modal
     attr_writer :label, :plural_label
 
     def initialize
       @hooks = RecordingStudio::Hooks.new
       @categories = Categories.defaults
       @creation_overrides = {}
-      @label = nil
-      @plural_label = nil
-      @layout = nil
-      @allow_return_to = nil
+      @label = @plural_label = @layout = @allow_return_to = @image_view_policy = nil
       @allow_identity_deletion = true
-      @image_view_policy = nil
       @current_identity_tag = "Workspace"
+      @edit_in_modal = false
     end
 
     def current_identity_tag=(value)
@@ -34,6 +31,12 @@ module RecordingStudioIdentity
       raise ArgumentError, "allow_identity_deletion must be true or false" unless [true, false].include?(value)
 
       @allow_identity_deletion = value
+    end
+
+    def edit_in_modal=(value)
+      raise ArgumentError, "edit_in_modal must be true or false" unless [true, false].include?(value)
+
+      @edit_in_modal = value
     end
 
     def allow_return_to=(checker)
@@ -98,9 +101,9 @@ module RecordingStudioIdentity
         types: categories.map(&:key),
         creation: creation.to_h,
         hooks_registered: hooks.instance_variable_get(:@registry).transform_values(&:size),
-        layout: layout,
-        allow_return_to: allow_return_to, allow_identity_deletion: allow_identity_deletion,
-        image_view_policy: image_view_policy, current_identity_tag: current_identity_tag
+        layout: layout, allow_return_to: allow_return_to,
+        allow_identity_deletion: allow_identity_deletion, image_view_policy: image_view_policy,
+        current_identity_tag: current_identity_tag, edit_in_modal: edit_in_modal
       }
     end
 

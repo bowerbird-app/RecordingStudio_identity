@@ -215,6 +215,22 @@ class ConfigurationTest < Minitest::Test
     assert_equal checker, @configuration.allow_return_to
   end
 
+  def test_edit_in_modal_defaults_to_false
+    assert_equal false, @configuration.edit_in_modal
+    assert_equal false, @configuration.to_h.fetch(:edit_in_modal)
+  end
+
+  def test_edit_in_modal_accepts_true_and_rejects_other_values
+    @configuration.edit_in_modal = true
+
+    assert_equal true, @configuration.edit_in_modal
+
+    error = assert_raises(ArgumentError) { @configuration.edit_in_modal = "true" }
+
+    assert_includes error.message, "edit_in_modal"
+    assert_equal true, @configuration.edit_in_modal
+  end
+
   def test_allow_identity_deletion_defaults_to_true
     assert_equal true, @configuration.allow_identity_deletion
     assert_equal true, @configuration.to_h.fetch(:allow_identity_deletion)

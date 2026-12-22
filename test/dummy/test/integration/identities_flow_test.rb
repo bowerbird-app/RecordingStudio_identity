@@ -25,6 +25,8 @@ class IdentitiesFlowTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Many press profiles"
     assert_includes response.body, "Nested parent"
     assert_includes response.body, "Creation text"
+    assert_includes response.body, "Show modal"
+    assert_includes response.body, "Edit modal"
   end
 
   test "many index omits a trashed identity and renders no restore control" do

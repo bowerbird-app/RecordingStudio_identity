@@ -84,5 +84,11 @@ module RecordingStudioIdentity
     def identity_submit_data
       { "flat-pack--unsaved-changes-target" => "submit" }
     end
+
+    def identity_from_show?
+      return false unless respond_to?(:controller) && controller.respond_to?(:identity_from_show?)
+
+      controller.identity_from_show?
+    end
   end
 end
